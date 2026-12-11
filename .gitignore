@@ -1,23 +1,19 @@
-# MoonBit build artifacts
+# MoonBit 1.0 build artifacts
+_build/
+*.core
+*.mi
 target/
 *.wasm
-*.wat
 
-# IDE/Editor
+# IDE / OS
 .vscode/
 .idea/
-*.swp
-*.swo
-
-# OS
 .DS_Store
 Thumbs.db
 
 # Python
 __pycache__/
 *.pyc
-.venv/
-venv/
 
 # Logs
 *.log
