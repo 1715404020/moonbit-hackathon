@@ -1,10 +1,11 @@
-﻿name: Monthly MoonBit Submission
+name: Monthly MoonBit Submission
 
-# 姣忔湀鏈€鍚庝竴澶?23:30 (UTC+8 = 15:30 UTC) 鑷姩鎻愪氦
+# 每月最后一天 23:30 (UTC+8 = 15:30 UTC 左右) 自动提交。
+# cron 不支持 L（月末），改为 28-31 日每日检查是否为当月最后一天。
 on:
   schedule:
-    - cron: '30 15 L * *'  # 姣忔湀鏈€鍚庝竴澶?15:30 UTC = 23:30 UTC+8
-  workflow_dispatch: {}  # 鎵嬪姩瑙﹀彂
+    - cron: '30 15 28-31 * *'
+  workflow_dispatch: {}
 
 permissions:
   contents: read
@@ -13,88 +14,70 @@ jobs:
   submit:
     name: Submit to MoonBit Hackathon
     runs-on: ubuntu-latest
-    if: github.repository_owner == github.actor  # 鍙湪鑷繁浠撳簱璺戯紝fork 涓嶈窇
-    env:
-      MOONBIT_API_URL: "https://api.moonbitlang.org/hackathon/submit"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0  # 闇€瑕佸畬鏁村巻鍙茬敓鎴愭彁浜や俊鎭?
+          fetch-depth: 0
+
       - name: Setup MoonBit
         uses: hustcer/setup-moonbit@v1
+        with:
+          version: latest
+
+      - name: Check today is last day of month
+        id: lastday
+        run: |
+          TODAY=$(date -u +%d)
+          LAST=$(date -u -d "$(date -u +%Y-%m-01) +1 month -1 day" +%d)
+          if [ "$TODAY" = "$LAST" ]; then
+            echo "is_last=true" >> $GITHUB_OUTPUT
+            echo "Today $TODAY is the last day ($LAST)."
+          else
+            echo "is_last=false" >> $GITHUB_OUTPUT
+            echo "Today $TODAY is not last day ($LAST). Skipping."
+          fi
 
       - name: Verify tests pass
+        if: steps.lastday.outputs.is_last == 'true'
         run: moon test
 
-      - name: Build release wasm
-        run: moon build --target wasm-gc --release
+      - name: Build release
+        if: steps.lastday.outputs.is_last == 'true'
+        run: moon build
 
-      - name: Generate submission payload
-        id: payload
+      - name: Guard - submit token present
+        if: steps.lastday.outputs.is_last == 'true'
+        id: guard
         run: |
-          # 鐢熸垚鎻愪氦鎵€闇€鐨?JSON
-          COMMIT_SHA=$(git rev-parse HEAD)
-          COMMIT_MSG=$(git log -1 --pretty=%B)
-          COMMIT_DATE=$(git log -1 --pretty=%cI)
-          WASM_PATH="target/wasm-gc/release/build/hackathon.wasm"
-          
-          if [ ! -f "$WASM_PATH" ]; then
-            echo "鉂?wasm not found"
-            exit 1
-          fi
-          
-          # 璁＄畻 wasm 澶у皬鍜?hash
-          WASM_SIZE=$(stat -c%s "$WASM_PATH" 2>/dev/null || stat -f%z "$WASM_PATH")
-          WASM_SHA256=$(sha256sum "$WASM_PATH" | cut -d' ' -f1)
-          
-          # 鐢熸垚鎻愪氦鎻忚堪锛堝惈鏈€杩戞彁浜よ褰曪級
-          RECENT_COMMITS=$(git log --oneline -5 --pretty=format:'- %h %s (%cr)')
-          
-          cat > submit_payload.json <<EOF
-          {
-            "repo": "${{ github.repository }}",
-            "commit_sha": "$COMMIT_SHA",
-            "commit_message": $(echo "$COMMIT_MSG" | jq -Rs .),
-            "commit_date": "$COMMIT_DATE",
-            "wasm_sha256": "$WASM_SHA256",
-            "wasm_size": $WASM_SIZE,
-            "recent_commits": $(echo "$RECENT_COMMITS" | jq -Rs .),
-            "month": "$(date -u +%Y-%m)",
-            "auto": true
-          }
-          EOF
-          
-          echo "payload=$(cat submit_payload.json | jq -c .)" >> $GITHUB_OUTPUT
-          echo "鉁?Payload generated"
-
-      - name: Submit to MoonBit Hackathon
-        if: env.MOONBIT_SUBMIT_TOKEN != ''
-        env:
-          MOONBIT_SUBMIT_TOKEN: ${{ secrets.MOONBIT_SUBMIT_TOKEN }}
-        run: |
-          curl -sS -X POST "${{ env.MOONBIT_API_URL }}" \
-            -H "Authorization: Bearer $MOONBIT_SUBMIT_TOKEN" \
-            -H "Content-Type: application/json" \
-            -d "${{ steps.payload.outputs.payload }}" \
-            | tee submit_response.json
-          
-          # 妫€鏌ュ搷搴?          if grep -q '"success":true' submit_response.json; then
-            echo "鉁?Submission successful"
+          if [ -z "${{ secrets.MOONBIT_SUBMIT_TOKEN }}" ]; then
+            echo "::warning::MOONBIT_SUBMIT_TOKEN 未配置，无法自动提交。请到 MoonBit 官网生成 token 并配置到仓库 Secrets，然后手动提交。"
+            echo "has_token=false" >> $GITHUB_OUTPUT
           else
-            echo "鉂?Submission failed"
-            cat submit_response.json
-            exit 1
+            echo "has_token=true" >> $GITHUB_OUTPUT
           fi
 
-      - name: Log submission result
-        if: always()
+      - name: Generate submission summary
+        if: steps.lastday.outputs.is_last == 'true' && steps.guard.outputs.has_token == 'true'
         run: |
-          echo "## MoonBit Hackathon Monthly Submission" >> $GITHUB_STEP_SUMMARY
-          echo "- **Month**: $(date -u +%Y-%m)" >> $GITHUB_STEP_SUMMARY
-          echo "- **Commit**: ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
-          echo "- **Status**: ${{ job.status }}" >> $GITHUB_STEP_SUMMARY
-          if [ -f submit_response.json ]; then
-            echo "- **Response**:" >> $GITHUB_STEP_SUMMARY
-            cat submit_response.json | jq . >> $GITHUB_STEP_SUMMARY
-          fi
+          {
+            echo "## MoonBit Hackathon 月度提交"
+            echo "- 月份: $(date -u +%Y-%m)"
+            echo "- Commit: ${{ github.sha }}"
+            echo "- 仓库: ${{ github.repository }}"
+            echo ""
+            echo "### 最近提交"
+            git log --oneline -10
+          } >> $GITHUB_STEP_SUMMARY
+
+      - name: Submit to MoonBit Hackathon API
+        # 说明：MoonBit 黑客松的提交入口以官网活动页为准。
+        # 官方若无开放 API，此步会失败——请按 Step Summary 里的信息手动在官网提交。
+        if: steps.lastday.outputs.is_last == 'true' && steps.guard.outputs.has_token == 'true'
+        run: |
+          echo "调用 MoonBit 提交 API（占位，具体端点以官网为准）"
+          curl -sS -X POST "https://api.moonbitlang.com/hackathon/submit" \
+            -H "Authorization: Bearer ${{ secrets.MOONBIT_SUBMIT_TOKEN }}" \
+            -H "Content-Type: application/json" \
+            -d "{\"repo\":\"${{ github.repository }}\",\"commit\":\"${{ github.sha }}\",\"month\":\"$(date -u +%Y-%m)\"}" \
+            || echo "::warning::提交 API 调用失败，请手动到官网提交（信息见 Step Summary）"

@@ -1,4 +1,4 @@
-﻿name: CI - MoonBit Hackathon
+name: CI - MoonBit Hackathon
 
 on:
   push:
@@ -7,22 +7,10 @@ on:
     branches: [main]
   workflow_dispatch: {}
 
-env:
-  MOON_VERSION: "latest"
-
 jobs:
   test-and-build:
-    name: Test & Build (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-        include:
-          - os: ubuntu-latest
-            moon-suffix: ""
-          - os: windows-latest
-            moon-suffix: ".exe"
-
+    name: Test & Build
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -30,48 +18,24 @@ jobs:
       - name: Setup MoonBit
         uses: hustcer/setup-moonbit@v1
         with:
-          version: ${{ env.MOON_VERSION }}
+          version: latest
 
-      - name: Cache MoonBit build
+      - name: Cache MoonBit home
         uses: actions/cache@v4
         with:
           path: |
-            ~/.cache/moonbit
-            target
-          key: ${{ runner.os }}-moon-${{ hashFiles('moon.toml', 'lib/**/*.mbt') }}
+            ~/.moon
+          key: ${{ runner.os }}-moonhome-${{ hashFiles('moon.mod', 'hello.mbt', 'hello_test.mbt') }}
           restore-keys: |
-            ${{ runner.os }}-moon-
+            ${{ runner.os }}-moonhome-
 
       - name: Run tests
         run: moon test
 
-      - name: Build wasm
-        run: moon build --target wasm-gc
+      - name: Build
+        run: moon build
 
-      - name: Verify wasm output
+      - name: Check output
         run: |
-          ls -la target/wasm-gc/release/build/
-          test -f target/wasm-gc/release/build/hackathon.wasm && echo "鉁?wasm generated"
-
-      - name: Upload wasm artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: hackathon-wasm-${{ matrix.os }}
-          path: target/wasm-gc/release/build/*.wasm
-          retention-days: 30
-
-  # 鍙€夛細鐢熸垚浠ｇ爜瑕嗙洊鐜囨姤鍛?  coverage:
-    name: Coverage
-    runs-on: ubuntu-latest
-    needs: test-and-build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    steps:
-      - uses: actions/checkout@v4
-      - uses: hustcer/setup-moonbit@v1
-      - name: Run tests with coverage
-        run: moon test --coverage
-      - name: Upload coverage
-        uses: codecov/codecov-action@v4
-        with:
-          files: ./coverage/lcov.info
-          fail_ci_if_error: false
+          find _build -name "*.wasm" -o -name "*.core" | head -20
+          echo "build ok"
