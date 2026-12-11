@@ -1,10 +1,10 @@
-name: Monthly MoonBit Submission
+﻿name: Monthly MoonBit Submission
 
-# 每月最后一天 23:30 (UTC+8 = 15:30 UTC) 自动提交
+# 姣忔湀鏈€鍚庝竴澶?23:30 (UTC+8 = 15:30 UTC) 鑷姩鎻愪氦
 on:
   schedule:
-    - cron: '30 15 L * *'  # 每月最后一天 15:30 UTC = 23:30 UTC+8
-  workflow_dispatch: {}  # 手动触发
+    - cron: '30 15 L * *'  # 姣忔湀鏈€鍚庝竴澶?15:30 UTC = 23:30 UTC+8
+  workflow_dispatch: {}  # 鎵嬪姩瑙﹀彂
 
 permissions:
   contents: read
@@ -13,17 +13,16 @@ jobs:
   submit:
     name: Submit to MoonBit Hackathon
     runs-on: ubuntu-latest
-    if: github.repository_owner == github.actor  # 只在自己仓库跑，fork 不跑
+    if: github.repository_owner == github.actor  # 鍙湪鑷繁浠撳簱璺戯紝fork 涓嶈窇
     env:
       MOONBIT_API_URL: "https://api.moonbitlang.org/hackathon/submit"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0  # 需要完整历史生成提交信息
-
+          fetch-depth: 0  # 闇€瑕佸畬鏁村巻鍙茬敓鎴愭彁浜や俊鎭?
       - name: Setup MoonBit
-        uses: moonbitlang/setup-moonbit@v1
+        uses: hustcer/setup-moonbit@v1
 
       - name: Verify tests pass
         run: moon test
@@ -34,22 +33,22 @@ jobs:
       - name: Generate submission payload
         id: payload
         run: |
-          # 生成提交所需的 JSON
+          # 鐢熸垚鎻愪氦鎵€闇€鐨?JSON
           COMMIT_SHA=$(git rev-parse HEAD)
           COMMIT_MSG=$(git log -1 --pretty=%B)
           COMMIT_DATE=$(git log -1 --pretty=%cI)
           WASM_PATH="target/wasm-gc/release/build/hackathon.wasm"
           
           if [ ! -f "$WASM_PATH" ]; then
-            echo "❌ wasm not found"
+            echo "鉂?wasm not found"
             exit 1
           fi
           
-          # 计算 wasm 大小和 hash
+          # 璁＄畻 wasm 澶у皬鍜?hash
           WASM_SIZE=$(stat -c%s "$WASM_PATH" 2>/dev/null || stat -f%z "$WASM_PATH")
           WASM_SHA256=$(sha256sum "$WASM_PATH" | cut -d' ' -f1)
           
-          # 生成提交描述（含最近提交记录）
+          # 鐢熸垚鎻愪氦鎻忚堪锛堝惈鏈€杩戞彁浜よ褰曪級
           RECENT_COMMITS=$(git log --oneline -5 --pretty=format:'- %h %s (%cr)')
           
           cat > submit_payload.json <<EOF
@@ -67,7 +66,7 @@ jobs:
           EOF
           
           echo "payload=$(cat submit_payload.json | jq -c .)" >> $GITHUB_OUTPUT
-          echo "✅ Payload generated"
+          echo "鉁?Payload generated"
 
       - name: Submit to MoonBit Hackathon
         if: env.MOONBIT_SUBMIT_TOKEN != ''
@@ -80,11 +79,10 @@ jobs:
             -d "${{ steps.payload.outputs.payload }}" \
             | tee submit_response.json
           
-          # 检查响应
-          if grep -q '"success":true' submit_response.json; then
-            echo "✅ Submission successful"
+          # 妫€鏌ュ搷搴?          if grep -q '"success":true' submit_response.json; then
+            echo "鉁?Submission successful"
           else
-            echo "❌ Submission failed"
+            echo "鉂?Submission failed"
             cat submit_response.json
             exit 1
           fi
