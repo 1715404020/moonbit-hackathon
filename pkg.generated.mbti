@@ -2,17 +2,108 @@
 package "1715404020/moonbit-hackathon"
 
 // Values
+pub fn column_to_doubles(CsvTable, String) -> Array[Double]
+
 pub fn fib(Int32) -> Int32
 
 pub fn greet(String) -> String
 
+pub fn is_integer_text(String) -> Bool
+
 pub fn is_prime(Int32) -> Bool
 
+pub fn mask_column(CsvTable, String, (String) -> String) -> CsvTable
+
+pub fn mask_email(String) -> String
+
+pub fn mask_id_card(String) -> String
+
+pub fn mask_name(String) -> String
+
+pub fn mask_phone(String) -> String
+
+pub fn parse_csv(String) -> CsvTable
+
 pub fn reverse(String) -> String
+
+pub fn serialize_csv(CsvTable) -> String
+
+pub fn stats_max(Array[Double]) -> Double?
+
+pub fn stats_mean(Array[Double]) -> Double?
+
+pub fn stats_median(Array[Double]) -> Double?
+
+pub fn stats_min(Array[Double]) -> Double?
+
+pub fn stats_quantile(Array[Double], Double) -> Double?
+
+pub fn stats_std_dev(Array[Double]) -> Double?
+
+pub fn stats_sum(Array[Double]) -> Double
+
+pub fn text_char_count(String) -> Int32
+
+pub fn text_filter(String, (Char) -> Bool) -> String
+
+pub fn text_is_blank(String) -> Bool
+
+pub fn text_normalize_space(String) -> String
+
+pub fn text_split(String, Char) -> Array[String]
+
+pub fn text_split_any(String, Array[Char]) -> Array[String]
+
+pub fn text_split_lines(String) -> Array[String]
+
+pub fn text_strip_space(String) -> String
+
+pub fn text_trim(String) -> String
+
+pub fn text_trim_all(Array[String]) -> Array[String]
 
 // Errors
 
 // Types and methods
+pub enum ColType {
+  Any
+  RequiredText
+  Integer
+}
+
+pub struct Column {
+  name : String
+  kind : ColType
+}
+pub fn Column::new(String, ColType) -> Self
+
+pub struct CsvTable {
+  headers : Array[String]
+  rows : Array[Array[String]]
+}
+pub fn CsvTable::column_count(Self) -> Int32
+pub fn CsvTable::get(Self, Int32, Int32) -> String?
+pub fn CsvTable::headers(Self) -> Array[String]
+pub fn CsvTable::new() -> Self
+pub fn CsvTable::row_count(Self) -> Int32
+pub fn CsvTable::rows(Self) -> Array[Array[String]]
+
+pub struct RowError {
+  row : Int32
+  column : String
+  message : String
+}
+pub fn RowError::column(Self) -> String
+pub fn RowError::message(Self) -> String
+pub fn RowError::row(Self) -> Int32
+
+pub struct Schema {
+  columns : Array[Column]
+}
+pub fn Schema::error_count(Self, CsvTable) -> Int32
+pub fn Schema::is_valid(Self, CsvTable) -> Bool
+pub fn Schema::new(Array[Column]) -> Self
+pub fn Schema::validate(Self, CsvTable) -> Array[RowError]
 
 // Type aliases
 
