@@ -1,0 +1,128 @@
+// Text normalization and splitting helpers.
+
+fn is_space_char(c : Char) -> Bool {
+  c == ' ' || c == '\t' || c == '\r' || c == '\n'
+}
+
+/// Trim ASCII whitespace from both ends.
+pub fn text_trim(s : String) -> String {
+  let chars = s.to_array()
+  let n = chars.length()
+  let mut start = 0
+  while start < n && is_space_char(chars[start]) {
+    start = start + 1
+  }
+  let mut end = n
+  while end > start && is_space_char(chars[end - 1]) {
+    end = end - 1
+  }
+  let out : Array[Char] = []
+  for i in start..<end {
+    out.push(chars[i])
+  }
+  String::from_array(out)
+}
+
+/// Trim every field in a row.
+pub fn text_trim_all(row : Array[String]) -> Array[String] {
+  let out : Array[String] = []
+  for cell in row {
+    out.push(text_trim(cell))
+  }
+  out
+}
+
+/// Split text on a single-character delimiter, keeping empty fields.
+pub fn text_split(s : String, delim : Char) -> Array[String] {
+  let out : Array[String] = []
+  let buf : Array[Char] = []
+  for c in s.to_array() {
+    if c == delim {
+      out.push(String::from_array(buf))
+      buf.clear()
+    } else {
+      buf.push(c)
+    }
+  }
+  out.push(String::from_array(buf))
+  out
+}
+
+/// Split text on any of the given delimiters.
+pub fn text_split_any(s : String, delims : Array[Char]) -> Array[String] {
+  let out : Array[String] = []
+  let buf : Array[Char] = []
+  for c in s.to_array() {
+    if delims.search(c) is Some(_) {
+      out.push(String::from_array(buf))
+      buf.clear()
+    } else {
+      buf.push(c)
+    }
+  }
+  out.push(String::from_array(buf))
+  out
+}
+
+/// Split into trimmed lines, dropping trailing blank lines.
+pub fn text_split_lines(s : String) -> Array[String] {
+  let raw = text_split(s, '\n')
+  let kept : Array[String] = []
+  for line in raw {
+    let t = text_trim(line)
+    kept.push(t)
+  }
+  let mut end = kept.length()
+  while end > 0 && kept[end - 1].length() == 0 {
+    end = end - 1
+  }
+  let out : Array[String] = []
+  for i in 0..<end {
+    out.push(kept[i])
+  }
+  out
+}
+
+/// Collapse runs of whitespace into one space and trim the ends.
+pub fn text_normalize_space(s : String) -> String {
+  let out : Array[Char] = []
+  let mut pending_space = false
+  for c in s.to_array() {
+    if is_space_char(c) {
+      pending_space = true
+      continue
+    }
+    if pending_space && out.length() > 0 {
+      out.push(' ')
+    }
+    pending_space = false
+    out.push(c)
+  }
+  String::from_array(out)
+}
+
+/// True when the string is empty or contains only whitespace.
+pub fn text_is_blank(s : String) -> Bool {
+  text_trim(s).length() == 0
+}
+
+/// Number of characters (not bytes).
+pub fn text_char_count(s : String) -> Int {
+  s.char_length()
+}
+
+/// Keep only characters accepted by the predicate.
+pub fn text_filter(s : String, keep : (Char) -> Bool) -> String {
+  let out : Array[Char] = []
+  for c in s.to_array() {
+    if keep(c) {
+      out.push(c)
+    }
+  }
+  String::from_array(out)
+}
+
+/// Remove all whitespace characters.
+pub fn text_strip_space(s : String) -> String {
+  text_filter(s, fn(c) { !is_space_char(c) })
+}
