@@ -1,7 +1,7 @@
-// Tests for the data toolkit modules.
+// Tests for the data toolkit modules — all imports fully qualified.
 
 test "csv parse simple" {
-  let table = parse_csv("name,age\nAlice,30\nBob,25")
+  let table = @moonbit-hackathon.parse_csv("name,age\nAlice,30\nBob,25")
   assert_eq(table.headers().length(), 2)
   assert_eq(table.row_count(), 2)
   assert_eq(table.column_count(), 2)
@@ -11,101 +11,101 @@ test "csv parse simple" {
 }
 
 test "csv parse quoted field with comma and escaped quotes" {
-  let table = parse_csv("id,note\n1,\"hello, world\"\n2,\"say \"\"hi\"\"\"")
+  let table = @moonbit-hackathon.parse_csv("id,note\n1,\"hello, world\"\n2,\"say \"\"hi\"\"\"")
   assert_eq(table.get(0, 1), Some("hello, world"))
   assert_eq(table.get(1, 1), Some("say \"hi\""))
 }
 
 test "csv round trip" {
-  let table = parse_csv("a,b\nx,1\ny,2")
-  let text = serialize_csv(table)
-  let again = parse_csv(text)
+  let table = @moonbit-hackathon.parse_csv("a,b\nx,1\ny,2")
+  let text = @moonbit-hackathon.serialize_csv(table)
+  let again = @moonbit-hackathon.parse_csv(text)
   assert_eq(again.get(0, 0), Some("x"))
   assert_eq(again.get(1, 1), Some("2"))
 }
 
 test "csv serialize quotes special characters" {
-  let table = parse_csv("a,b\n\"x,y\",z")
-  let text = serialize_csv(table)
+  let table = @moonbit-hackathon.parse_csv("a,b\n\"x,y\",z")
+  let text = @moonbit-hackathon.serialize_csv(table)
   assert_true(text.contains("\"x,y\""))
 }
 
 test "text trim and normalize" {
-  assert_eq(text_trim("  hello  "), "hello")
-  assert_eq(text_normalize_space("a   b\t c"), "a b c")
-  assert_true(text_is_blank(" \t\n"))
-  assert_eq(text_char_count("MoonBit"), 7)
+  assert_eq(@moonbit-hackathon.text_trim("  hello  "), "hello")
+  assert_eq(@moonbit-hackathon.text_normalize_space("a   b\t c"), "a b c")
+  assert_true(@moonbit-hackathon.text_is_blank(" \t\n"))
+  assert_eq(@moonbit-hackathon.text_char_count("MoonBit"), 7)
 }
 
 test "text split variants" {
-  let a = text_split("a,b,c", ',')
+  let a = @moonbit-hackathon.text_split("a,b,c", ',')
   assert_eq(a.length(), 3)
   assert_eq(a[2], "c")
-  let b = text_split_any("a,b;c", [',', ';'])
+  let b = @moonbit-hackathon.text_split_any("a,b;c", [',', ';'])
   assert_eq(b.length(), 3)
   assert_eq(b[1], "b")
-  let lines = text_split_lines("one\ntwo\n")
+  let lines = @moonbit-hackathon.text_split_lines("one\ntwo\n")
   assert_eq(lines.length(), 2)
 }
 
 test "schema validate required and integer" {
   let cols = [
-    Column::new("name", col_required()),
-    Column::new("age", col_integer()),
+    @moonbit-hackathon.Column::new("name", @moonbit-hackathon.col_required()),
+    @moonbit-hackathon.Column::new("age", @moonbit-hackathon.col_integer()),
   ]
-  let schema = Schema::new(cols)
-  let good = parse_csv("name,age\nAlice,30\nBob,25")
+  let schema = @moonbit-hackathon.Schema::new(cols)
+  let good = @moonbit-hackathon.parse_csv("name,age\nAlice,30\nBob,25")
   assert_true(schema.is_valid(good))
-  let bad = parse_csv("name,age\n,30\nBob,abc")
+  let bad = @moonbit-hackathon.parse_csv("name,age\n,30\nBob,abc")
   assert_eq(schema.error_count(bad), 2)
 }
 
 test "schema reports missing column" {
-  let schema = Schema::new([Column::new("email", col_required())])
-  let table = parse_csv("name\nAlice")
+  let schema = @moonbit-hackathon.Schema::new([@moonbit-hackathon.Column::new("email", @moonbit-hackathon.col_required())])
+  let table = @moonbit-hackathon.parse_csv("name\nAlice")
   let errs = schema.validate(table)
   assert_eq(errs.length(), 1)
   assert_eq(errs[0].column(), "email")
 }
 
 test "integer text detection" {
-  assert_true(is_integer_text("123"))
-  assert_true(is_integer_text("-42"))
-  assert_false(is_integer_text("12a"))
-  assert_false(is_integer_text(""))
+  assert_true(@moonbit-hackathon.is_integer_text("123"))
+  assert_true(@moonbit-hackathon.is_integer_text("-42"))
+  assert_false(@moonbit-hackathon.is_integer_text("12a"))
+  assert_false(@moonbit-hackathon.is_integer_text(""))
 }
 
 test "mask phone and id card" {
-  assert_eq(mask_phone("13812345678"), "138****5678")
-  assert_eq(mask_id_card("123456199001011234"), "123456**********34")
-  assert_eq(mask_name("郭隆隆"), "郭**")
+  assert_eq(@moonbit-hackathon.mask_phone("13812345678"), "138****5678")
+  assert_eq(@moonbit-hackathon.mask_id_card("123456199001011234"), "123456**********34")
+  assert_eq(@moonbit-hackathon.mask_name("郭隆隆"), "郭**")
 }
 
 test "mask email" {
-  assert_eq(mask_email("abc123@qq.com"), "a*****@qq.com")
+  assert_eq(@moonbit-hackathon.mask_email("abc123@qq.com"), "a*****@qq.com")
 }
 
 test "mask a whole column" {
-  let table = parse_csv("name,phone\nAlice,13812345678")
-  let masked = mask_column(table, "phone", mask_phone)
+  let table = @moonbit-hackathon.parse_csv("name,phone\nAlice,13812345678")
+  let masked = @moonbit-hackathon.mask_column(table, "phone", @moonbit-hackathon.mask_phone)
   assert_eq(masked.get(0, 1), Some("138****5678"))
 }
 
 test "stats mean median and friends" {
   let v = [1.0, 2.0, 3.0, 4.0]
-  assert_eq(stats_mean(v), Some(2.5))
-  assert_eq(stats_median(v), Some(2.5))
-  assert_eq(stats_min(v), Some(1.0))
-  assert_eq(stats_max(v), Some(4.0))
-  assert_eq(stats_sum(v), 10.0)
-  assert_eq(stats_quantile(v, 0.0), Some(1.0))
-  assert_eq(stats_quantile(v, 1.0), Some(4.0))
+  assert_eq(@moonbit-hackathon.stats_mean(v), Some(2.5))
+  assert_eq(@moonbit-hackathon.stats_median(v), Some(2.5))
+  assert_eq(@moonbit-hackathon.stats_min(v), Some(1.0))
+  assert_eq(@moonbit-hackathon.stats_max(v), Some(4.0))
+  assert_eq(@moonbit-hackathon.stats_sum(v), 10.0)
+  assert_eq(@moonbit-hackathon.stats_quantile(v, 0.0), Some(1.0))
+  assert_eq(@moonbit-hackathon.stats_quantile(v, 1.0), Some(4.0))
 }
 
 test "stats median odd and std dev" {
   let v = [3.0, 1.0, 2.0]
-  assert_eq(stats_median(v), Some(2.0))
-  match stats_std_dev([2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0]) {
+  assert_eq(@moonbit-hackathon.stats_median(v), Some(2.0))
+  match @moonbit-hackathon.stats_std_dev([2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0]) {
     Some(s) => assert_true(s > 1.99 && s < 2.01)
     None => assert_false(true)
   }
@@ -113,13 +113,13 @@ test "stats median odd and std dev" {
 
 test "stats empty input" {
   let empty : Array[Double] = []
-  assert_eq(stats_mean(empty), None)
-  assert_eq(stats_median(empty), None)
+  assert_eq(@moonbit-hackathon.stats_mean(empty), None)
+  assert_eq(@moonbit-hackathon.stats_median(empty), None)
 }
 
 test "column to doubles pipeline" {
-  let table = parse_csv("x\nabc\n-2.5\n10\nnot-a-number")
-  let nums = column_to_doubles(table, "x")
+  let table = @moonbit-hackathon.parse_csv("x\nabc\n-2.5\n10\nnot-a-number")
+  let nums = @moonbit-hackathon.column_to_doubles(table, "x")
   assert_eq(nums.length(), 2)
-  assert_eq(stats_sum(nums), 7.5)
+  assert_eq(@moonbit-hackathon.stats_sum(nums), 7.5)
 }
