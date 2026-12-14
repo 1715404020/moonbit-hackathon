@@ -29,11 +29,15 @@ let problems = schema.validate(masked)                  // 带行号的错误列
 ## 本地开发
 
 ```bash
-moon test    # 20 个测试全部通过
+moon test    # 25 个测试全部通过
 moon build   # 构建
 ```
 
 CI 在每次 push / PR 时执行 `moon test` 与 `moon build`（见 `.github/workflows/ci.yml`）。
+
+## 与 NyaCSV 的关系
+
+CSV 编解码与 `moonbit-community/NyaCSV` 存在功能重合，本项目不声称替代它。定位差异：本项目是「解析 → 校验 → 脱敏 → 统计」的数据清洗管道，CSV 只是输入格式；差异点在组合式管道、中文场景的脱敏规则、带行号的 Schema 校验。解析器已按 RFC 4180 完整实现（引号字段内换行/CRLF、双引号转义）。详见 [`申报书.md`](./申报书.md) 第 8 节。
 
 ## 目录结构
 

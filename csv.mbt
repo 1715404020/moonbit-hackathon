@@ -43,25 +43,46 @@ pub fn CsvTable::get(self : CsvTable, row : Int, col : Int) -> String? {
   Some(r[col])
 }
 
-/// Split one CSV line into fields, honouring double-quoted sections and
-/// doubled quotes used to escape a literal quote.
-fn parse_csv_line(line : String) -> Array[String] {
-  let out : Array[String] = []
+/// Push a completed field onto the row.
+fn push_csv_field(row : Array[String], buf : Array[Char]) -> Unit {
+  row.push(String::from_array(buf))
+  buf.clear()
+}
+
+/// Push a completed row into the rows array.
+fn push_csv_row(rows : Array[Array[String]], row : Array[String]) -> Unit {
+  let copy : Array[String] = []
+  for cell in row {
+    copy.push(cell)
+  }
+  rows.push(copy)
+  row.clear()
+}
+
+/// Parse RFC 4180 CSV text into a table.
+///
+/// Handles quoted fields with embedded commas, doubled quotes, and embedded
+/// newlines (LF / CRLF / lone CR), so a quoted field may span multiple
+/// physical lines. The first record becomes the header row.
+pub fn parse_csv(text : String) -> CsvTable {
+  let rows : Array[Array[String]] = []
+  let cur : Array[String] = []
   let buf : Array[Char] = []
-  let chars = line.to_array()
+  let mut in_quotes = false
+  let mut field_start = true
+  let chars = text.to_array()
   let n = chars.length()
   let mut i = 0
-  let mut quoted = false
   while i < n {
     let c = chars[i]
-    if quoted {
+    if in_quotes {
       if c == '"' {
         if i + 1 < n && chars[i + 1] == '"' {
           buf.push('"')
           i = i + 2
           continue
         }
-        quoted = false
+        in_quotes = false
         i = i + 1
         continue
       }
@@ -69,39 +90,47 @@ fn parse_csv_line(line : String) -> Array[String] {
       i = i + 1
       continue
     }
-    if c == '"' && buf.length() == 0 {
-      quoted = true
+    if c == '"' && field_start {
+      in_quotes = true
+      field_start = false
       i = i + 1
       continue
     }
     if c == ',' {
-      out.push(String::from_array(buf))
-      buf.clear()
+      push_csv_field(cur, buf)
+      field_start = true
+      i = i + 1
+      continue
+    }
+    if c == '\n' || c == '\r' {
+      if c == '\r' && i + 1 < n && chars[i + 1] == '\n' {
+        i = i + 1
+      }
+      push_csv_field(cur, buf)
+      push_csv_row(rows, cur)
+      field_start = true
       i = i + 1
       continue
     }
     buf.push(c)
+    field_start = false
     i = i + 1
   }
-  out.push(String::from_array(buf))
-  out
-}
-
-/// Parse CSV text into a table. The first non-blank line becomes the header.
-pub fn parse_csv(text : String) -> CsvTable {
-  let lines = text_split_lines(text)
+  if cur.length() > 0 || buf.length() > 0 {
+    push_csv_field(cur, buf)
+    push_csv_row(rows, cur)
+  }
   let header : Array[String] = []
   let body : Array[Array[String]] = []
   let mut seen_header = false
-  for line in lines {
-    let fields = parse_csv_line(line)
+  for row in rows {
     if !seen_header {
-      for f in fields {
+      for f in row {
         header.push(f)
       }
       seen_header = true
     } else {
-      body.push(fields)
+      body.push(row)
     }
   }
   { headers: header, rows: body }

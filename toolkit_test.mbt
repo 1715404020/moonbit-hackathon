@@ -10,10 +10,43 @@ test "csv parse simple" {
   assert_eq(table.get(2, 0), None)
 }
 
-test "csv parse quoted field with comma and escaped quotes" {
+test "csv quoted field with comma and escaped quotes" {
   let table = @moonbit-hackathon.parse_csv("id,note\n1,\"hello, world\"\n2,\"say \"\"hi\"\"\"")
   assert_eq(table.get(0, 1), Some("hello, world"))
   assert_eq(table.get(1, 1), Some("say \"hi\""))
+}
+
+test "csv quoted field with embedded LF newline" {
+  let table = @moonbit-hackathon.parse_csv("id,note\n1,\"hello\nworld\"\n2,ok")
+  assert_eq(table.row_count(), 2)
+  assert_eq(table.get(0, 1), Some("hello\nworld"))
+  assert_eq(table.get(1, 1), Some("ok"))
+}
+
+test "csv quoted field with embedded CRLF newline" {
+  let table = @moonbit-hackathon.parse_csv("id,note\r\n1,\"a\r\nb\"\r\n2,ok\r\n")
+  assert_eq(table.get(0, 1), Some("a\r\nb"))
+  assert_eq(table.row_count(), 2)
+}
+
+test "csv round trip with embedded newline" {
+  let table = @moonbit-hackathon.parse_csv("id,note\n1,\"x\ny\"")
+  let text = @moonbit-hackathon.serialize_csv(table)
+  let again = @moonbit-hackathon.parse_csv(text)
+  assert_eq(again.get(0, 1), Some("x\ny"))
+}
+
+test "csv CRLF line endings" {
+  let table = @moonbit-hackathon.parse_csv("a,b\r\n1,2\r\n")
+  assert_eq(table.row_count(), 1)
+  assert_eq(table.get(0, 0), Some("1"))
+  assert_eq(table.get(0, 1), Some("2"))
+}
+
+test "csv doubled quotes inside multi-line quoted field" {
+  let table = @moonbit-hackathon.parse_csv("a\n\"line1\nsay \"\"hi\"\"\"\nb")
+  assert_eq(table.get(0, 0), Some("line1\nsay \"hi\""))
+  assert_eq(table.row_count(), 2)
 }
 
 test "csv round trip" {
