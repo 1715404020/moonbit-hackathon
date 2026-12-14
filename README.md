@@ -1,11 +1,13 @@
 # MBT DataKit — MoonBit 数据处理工具包
 
+[![CI](https://github.com/1715404020/moonbit-hackathon/actions/workflows/ci.yml/badge.svg)](https://github.com/1715404020/moonbit-hackathon/actions/workflows/ci.yml)
+
 MBT DataKit 是一个纯 MoonBit 实现的数据处理基础库，解决数据管道中
 「读取 → 清洗 → 校验 → 输出」链路上重复造轮子的问题。所有函数不依赖外部运行时，
 可编译为 wasm / wasm-gc，适合浏览器、CLI 与边缘环境复用。
 
 > 本仓库参加 2026 MoonBit 国产基础软件开源大赛·12 月黑客松（新项目申报）。
-> 项目申报书见 [`申报书.md`](./申报书.md)。
+> 项目申报书见 [`申报书.md`](./申报书.md)；初审意见回应见 [`复审说明_可直接复制.md`](./复审说明_可直接复制.md)。
 
 ## 模块一览
 
