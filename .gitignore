@@ -17,3 +17,6 @@ __pycache__/
 
 # Logs
 *.log
+
+# Local HTML source used to render the one-page proposal PDF
+_proposal.html
