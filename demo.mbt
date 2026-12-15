@@ -32,8 +32,8 @@ pub fn demo_masking_report() -> String {
   let problems = schema.validate(table)
   out = out + "问题数：" + text_int(problems.length()) + "\n\n"
   for p in problems {
-    out = out
-      + "- 第 " + text_int(p.row()) + " 行，列「" + p.column() + "」：" + p.message() + "\n"
+    let line = "- 第 " + text_int(p.row()) + " 行，列「" + p.column() + "」：" + p.message() + "\n"
+    out = out + line
   }
 
   out = out + "\n# 3. 严格脱敏（格式不符则保持原值）\n\n"
