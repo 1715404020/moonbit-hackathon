@@ -15,27 +15,6 @@ struct TokenEntry {
   token : String
 }
 
-/// Decimal string for a non-negative Int.
-fn token_int_to_string(n : Int) -> String {
-  let digits = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
-  if n <= 0 {
-    return "0"
-  }
-  let buf : Array[Char] = []
-  let mut x = n
-  while x > 0 {
-    buf.push(digits[x % 10])
-    x = x / 10
-  }
-  let out : Array[Char] = []
-  let mut i = buf.length()
-  while i > 0 {
-    i = i - 1
-    out.push(buf[i])
-  }
-  String::from_array(out)
-}
-
 /// Token already assigned to `value`, or None when it is new.
 fn lookup_token(entries : Array[TokenEntry], value : String) -> String? {
   for e in entries {
@@ -69,7 +48,7 @@ pub fn TokenMap::from_column(
           if !text_is_blank(value) {
             match lookup_token(entries, value) {
               None => {
-                let token = prefix + "-" + token_int_to_string(entries.length() + 1)
+                let token = prefix + "-" + text_int(entries.length() + 1)
                 entries.push({ original: value, token })
               }
               Some(_) => ()
@@ -167,6 +146,6 @@ pub fn TokenMap::restore(self : TokenMap, table : CsvTable, column : String) -> 
 pub fn TokenMap::report_markdown(self : TokenMap) -> String {
   let mut out = "# Tokenization report\n\n"
   out = out + "- prefix: " + self.prefix + "\n"
-  out = out + "- distinct values replaced: " + token_int_to_string(self.entries.length()) + "\n"
+  out = out + "- distinct values replaced: " + text_int(self.entries.length()) + "\n"
   out
 }

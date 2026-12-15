@@ -1,0 +1,7 @@
+import {
+  "1715404020/moonbit-hackathon" @datakit,
+}
+
+options(
+  "is-main": true,
+)

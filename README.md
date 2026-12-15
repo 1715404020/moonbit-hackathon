@@ -71,10 +71,20 @@ let report = tokens.report_markdown()          // 只有前缀与去重数量，
 - `is_cn_id_card` / `is_bank_card` 只校验形态。需要拒绝录入笔误时改用 `is_cn_id_card_checksum`（GB 11643-1999 校验位）或 `is_bank_card_luhn`（Luhn 校验）。
 - `mask_*` 系列是**不可逆**掩码；需要保留可还原能力时改用 `TokenMap`（可逆令牌化）。两者都不做加密替换。
 
+## 可运行示例
+
+```bash
+moon run examples/masking
+```
+
+会依次打印：原始数据 → 结构校验（带源文件行号）→ 严格脱敏与审计表 → 令牌化 → 还原。
+示例用的是一份故意弄脏的 CSV（重复手机号、`n/a` 占位符、校验位错误的身份证号、少一列的脏行），
+报告内容由 `demo_test.mbt` 的 4 个测试锁定，所以不会随代码漂移。
+
 ## 本地开发
 
 ```bash
-moon test    # 44 个测试全部通过
+moon test    # 48 个测试全部通过
 moon build   # 构建
 ```
 
@@ -109,6 +119,8 @@ moonbit-hackathon/
 ├── mask_policy.mbt       # 脱敏策略引擎与审计报告
 ├── mask_token.mbt        # 可逆令牌化（同值同令牌）
 ├── stats.mbt             # 数值统计
+├── demo.mbt              # 端到端演示报告（被测试锁定）
+├── examples/masking/     # 可运行示例：moon run examples/masking
 ├── *_test.mbt            # 测试
 └── .github/workflows/    # CI（push 触发测试 + 构建）
 ```

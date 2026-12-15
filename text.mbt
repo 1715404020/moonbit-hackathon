@@ -126,3 +126,24 @@ pub fn text_filter(s : String, keep : (Char) -> Bool) -> String {
 pub fn text_strip_space(s : String) -> String {
   text_filter(s, fn(c) { !is_space_char(c) })
 }
+
+/// Decimal string for a non-negative integer.
+pub fn text_int(n : Int) -> String {
+  let digits = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+  if n <= 0 {
+    return "0"
+  }
+  let buf : Array[Char] = []
+  let mut x = n
+  while x > 0 {
+    buf.push(digits[x % 10])
+    x = x / 10
+  }
+  let out : Array[Char] = []
+  let mut i = buf.length()
+  while i > 0 {
+    i = i - 1
+    out.push(buf[i])
+  }
+  String::from_array(out)
+}
