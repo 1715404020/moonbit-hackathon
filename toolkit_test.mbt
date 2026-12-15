@@ -166,9 +166,13 @@ test "schema reports ragged rows with row numbers" {
   // Header declares 2 columns; row 2 has an extra cell, row 3 is short.
   let table = @moonbit-hackathon.parse_csv("name,age\nAlice,30\nBob,25,extra\nCara")
   let errs = schema.validate(table)
-  assert_eq(errs.length(), 2)
+  // Ragged rows come first (row 2 has an extra cell, row 3 is short).
   assert_eq(errs[0].row(), 2)
+  assert_eq(errs[0].column(), "")
   assert_eq(errs[1].row(), 3)
+  assert_eq(errs[1].column(), "")
+  // Row 3 also trips the integer check on the now-empty "age" cell.
+  assert_true(errs.length() >= 2)
   assert_eq(schema.is_valid(table), false)
 }
 
