@@ -167,13 +167,13 @@ pub fn mask_cell(
   if text_is_blank(raw) {
     return { value: raw, applied: false, reason: "blank" }
   }
-  if rule.validator(raw) {
-    return { value: rule.masker(raw), applied: true, reason: "" }
+  if (rule.validator)(raw) {
+    return { value: (rule.masker)(raw), applied: true, reason: "" }
   }
   if strict {
     return { value: raw, applied: false, reason: "invalid " + rule.label }
   }
-  return { value: rule.masker(raw), applied: true, reason: "invalid " + rule.label }
+  return { value: (rule.masker)(raw), applied: true, reason: "invalid " + rule.label }
 }
 
 /// Apply every rule of this policy to the table.
@@ -244,9 +244,8 @@ pub fn MaskPolicy::apply(self : MaskPolicy, table : CsvTable) -> MaskOutcome {
 /// original value ever appears in the output.
 pub fn MaskOutcome::report_markdown(self : MaskOutcome) -> String {
   let mut out = "# Masking report\n\n"
-  out = out
-    + "| column | rule | masked | blank | invalid | status |\n"
-    + "| --- | --- | --- | --- | --- | --- |\n"
+  out = out + "| column | rule | masked | blank | invalid | status |\n"
+  out = out + "| --- | --- | --- | --- | --- | --- |\n"
   for line in self.audit {
     let status = if line.missing {
       "column missing"
@@ -255,9 +254,8 @@ pub fn MaskOutcome::report_markdown(self : MaskOutcome) -> String {
     } else {
       "ok"
     }
-    out = out
-      + "| " + line.column + " | " + line.label + " | " + "\{line.masked}"
-      + " | " + "\{line.blank}" + " | " + "\{line.invalid}" + " | " + status + " |\n"
+    let row = "| " + line.column + " | " + line.label + " | \{line.masked}" + " | \{line.blank}" + " | \{line.invalid}" + " | " + status + " |\n"
+    out = out + row
   }
   out
 }
