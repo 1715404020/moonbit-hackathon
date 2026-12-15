@@ -1,4 +1,4 @@
-# MBT DataKit — MoonBit 数据清洗与脱敏工具包
+﻿# MBT DataKit — MoonBit 数据清洗与脱敏工具包
 
 [![CI](https://github.com/1715404020/moonbit-hackathon/actions/workflows/ci.yml/badge.svg)](https://github.com/1715404020/moonbit-hackathon/actions/workflows/ci.yml)
 
@@ -20,7 +20,7 @@ MBT DataKit 是一个纯 MoonBit 实现的数据处理基础库，面向「读�
 | 文本 | `text.mbt` | 去空白、按单/多字符分隔、多空白折叠、行切分 |
 | 校验 | `schema.mbt` | 行宽（列数不齐）+ 按列约束（必填 / 整数 / 任意），返回带行号的错误清单 |
 | 脱敏器 | `mask.mbt` | 手机号 / 身份证号 / 邮箱 / 姓名 / 银行卡 / IPv4 / 护照号 / 车牌 / 地址掩码 |
-| 格式判定 | `mask_formats.mbt` | 判断单元格是否真的是手机号 / 身份证 / 邮箱 / 银行卡 / IPv4 / 车牌 / 护照号 |
+| 格式判定 | `mask_formats.mbt` | 判断单元格是否真的是手机号 / 身份证 / 邮箱 / 银行卡 / IPv4 / 车牌 / 护照号；身份证校验位（GB 11643-1999）与银行卡 Luhn 校验 |
 | 脱敏策略 | `mask_policy.mbt` | 列 → 规则绑定、批量应用、strict/lenient 模式、逐列审计报告（不含原值） |
 | 统计 | `stats.mbt` | 均值、中位数、分位数（线性插值）、极值、总和、总体标准差 |
 
@@ -57,13 +57,13 @@ let report = outcome.report_markdown()      // 审计表：masked / blank / inva
 ## 已知限制
 
 - `mask_column` 在列名不存在时**静默返回原表**。需要感知这一点时请改用 `MaskPolicy::apply`，它会把该列记为 `missing`。
+- `is_cn_id_card` / `is_bank_card` 只校验形态。需要拒绝录入笔误时改用 `is_cn_id_card_checksum`（GB 11643-1999 校验位）或 `is_bank_card_luhn`（Luhn 校验）。
 - 脱敏是**不可逆**的掩码，不提供令牌化或加密替换。
-- `is_cn_id_card` 只校验形态（18 位 / 前 17 位数字 / 末位数字或 X），不校验校验位；`is_bank_card` 只校验位数，不做 Luhn 校验。
 
 ## 本地开发
 
 ```bash
-moon test    # 36 个测试全部通过
+moon test    # 39 个测试全部通过
 moon build   # 构建
 ```
 
@@ -77,7 +77,7 @@ CI 在每次 push / PR 时执行 `moon test` 与 `moon build`（见 `.github/wor
 HTML 导出与 CLI，本项目均无。
 
 本项目的差异化部分是**脱敏层**：`mask_formats.mbt`、`mask_policy.mbt` 与 `mask.mbt` 提供的
-格式判定、9 种中文业务场景脱敏器、策略引擎与不含原值的审计报告，在 `moon-csv-lite` 的 42 个
+格式判定（10 个判定器，含身份证校验位与银行卡 Luhn）、9 种中文业务场景脱敏器、策略引擎与不含原值的审计报告，在 `moon-csv-lite` 的 42 个
 源码文件中没有任何对应实现。
 
 CSV 编解码保留独立实现（MIT，本仓库原创）的原因是可复现构建与评审可直接零依赖验证，
