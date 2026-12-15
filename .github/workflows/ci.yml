@@ -35,6 +35,9 @@ jobs:
       - name: Build
         run: moon build
 
+      - name: Run example
+        run: moon run examples/masking
+
       - name: Check output
         run: |
           find _build -name "*.wasm" -o -name "*.core" | head -20
