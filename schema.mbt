@@ -1,4 +1,4 @@
-// Schema validation for tabular data.
+﻿// Schema validation for tabular data.
 
 /// Column type constraint, represented by a tag string.
 /// Valid tags: "any", "required", "integer".
@@ -29,7 +29,8 @@ pub fn Column::new(name : String, kind : ColType) -> Column {
   { name, kind }
 }
 
-/// The row index this error refers to (1-based, matching spreadsheet rows).
+/// The line number this error refers to, 1-based and counting the header as line 1.
+/// Row 0 means the problem is about the header itself (e.g. a missing column).
 pub fn RowError::row(self : RowError) -> Int {
   self.row
 }
@@ -84,7 +85,7 @@ pub fn is_integer_text(s : String) -> Bool {
 ///
 /// Checks, in order:
 /// 1. Ragged rows — any data row whose cell count differs from the header
-///    count is reported once, with its 1-based row number.
+///    count is reported once, with its 1-based line number in the source.
 /// 2. Columns required by the schema but absent from the header.
 /// 3. Per-cell constraints (`required`, `integer`) for every data row.
 pub fn Schema::validate(self : Schema, table : CsvTable) -> Array[RowError] {
@@ -97,7 +98,7 @@ pub fn Schema::validate(self : Schema, table : CsvTable) -> Array[RowError] {
     let got = rows[i].length()
     if got != expected {
       errors.push({
-        row: i + 1,
+        row: i + 2,
         column: "",
         message: "row has \{got} cells but header declares \{expected}",
       })
@@ -123,7 +124,7 @@ pub fn Schema::validate(self : Schema, table : CsvTable) -> Array[RowError] {
           if col.kind == "required" {
             if text_is_blank(value) {
               errors.push({
-                row: i + 1,
+                row: i + 2,
                 column: col.name,
                 message: "required value is blank",
               })
@@ -131,7 +132,7 @@ pub fn Schema::validate(self : Schema, table : CsvTable) -> Array[RowError] {
           } else if col.kind == "integer" {
             if !is_integer_text(value) {
               errors.push({
-                row: i + 1,
+                row: i + 2,
                 column: col.name,
                 message: "value is not an integer",
               })

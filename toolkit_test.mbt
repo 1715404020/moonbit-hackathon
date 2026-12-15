@@ -166,12 +166,13 @@ test "schema reports ragged rows with row numbers" {
   // Header declares 2 columns; row 2 has an extra cell, row 3 is short.
   let table = @moonbit-hackathon.parse_csv("name,age\nAlice,30\nBob,25,extra\nCara")
   let errs = schema.validate(table)
-  // Ragged rows come first (row 2 has an extra cell, row 3 is short).
-  assert_eq(errs[0].row(), 2)
+  // Ragged rows come first. Line numbers count the header as line 1,
+  // so data row 2 is line 3 and data row 3 is line 4.
+  assert_eq(errs[0].row(), 3)
   assert_eq(errs[0].column(), "")
-  assert_eq(errs[1].row(), 3)
+  assert_eq(errs[1].row(), 4)
   assert_eq(errs[1].column(), "")
-  // Row 3 also trips the integer check on the now-empty "age" cell.
+  // The short row also trips the integer check on the now-empty "age" cell.
   assert_true(errs.length() >= 2)
   assert_eq(schema.is_valid(table), false)
 }
@@ -182,4 +183,18 @@ test "schema accepts rows matching header width" {
   let table = @moonbit-hackathon.parse_csv("name,note\nAlice,ok\nBob,fine")
   assert_eq(schema.validate(table).length(), 0)
   assert_true(schema.is_valid(table))
+}
+
+test "schema error line numbers count the header as line 1" {
+  let cols = [@moonbit-hackathon.Column::new("name", @moonbit-hackathon.col_required())]
+  let schema = @moonbit-hackathon.Schema::new(cols)
+  // Line 1 is the header; the blank name is on line 3 of the source.
+  let table = @moonbit-hackathon.parse_csv("name\nAlice\n\nBob")
+  let errs = schema.validate(table)
+  assert_eq(errs.length(), 1)
+  assert_eq(errs[0].row(), 3)
+  assert_eq(errs[0].column(), "name")
+  // Header-level problems report row 0.
+  let missing = schema.validate(@moonbit-hackathon.parse_csv("other\nx"))
+  assert_eq(missing[0].row(), 0)
 }

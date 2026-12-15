@@ -31,7 +31,7 @@ let problems = schema.validate(masked)                  // 带行号的错误列
 ## 本地开发
 
 ```bash
-moon test    # 25 个测试全部通过
+moon test    # 28 个测试全部通过
 moon build   # 构建
 ```
 
