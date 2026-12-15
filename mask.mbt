@@ -88,6 +88,56 @@ pub fn mask_name(s : String) -> String {
   String::from_array(out)
 }
 
+/// Mask a bank card number: keep the last 4 digits, mask the rest.
+pub fn mask_bank_card(s : String) -> String {
+  let t = text_trim(s)
+  let n = text_char_count(t)
+  if n <= 4 {
+    return mask_run(n)
+  }
+  keep_edges(t, 0, 4)
+}
+
+/// Mask an IPv4 address: keep the first two octets, mask the last two.
+pub fn mask_ipv4(s : String) -> String {
+  let t = text_trim(s)
+  let parts = text_split(t, '.')
+  if parts.length() != 4 {
+    return mask_run(text_char_count(t))
+  }
+  parts[0] + "." + parts[1] + ".*.*"
+}
+
+/// Mask a passport number: keep the first two characters and the last one.
+pub fn mask_passport(s : String) -> String {
+  let t = text_trim(s)
+  let n = text_char_count(t)
+  if n <= 3 {
+    return mask_run(n)
+  }
+  keep_edges(t, 2, 1)
+}
+
+/// Mask a license plate: keep the province character and the city letter.
+pub fn mask_license_plate(s : String) -> String {
+  let t = text_trim(s)
+  let n = text_char_count(t)
+  if n <= 2 {
+    return mask_run(n)
+  }
+  keep_edges(t, 2, 0)
+}
+
+/// Mask a street address: keep the leading administrative part, mask the rest.
+pub fn mask_address(s : String) -> String {
+  let t = text_trim(s)
+  let n = text_char_count(t)
+  if n <= 6 {
+    return mask_run(n)
+  }
+  keep_edges(t, 6, 0)
+}
+
 /// Apply a masking function to every value in one column.
 pub fn mask_column(
   table : CsvTable,
