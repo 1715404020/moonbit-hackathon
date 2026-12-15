@@ -172,3 +172,57 @@ pub fn is_passport(s : String) -> Bool {
   }
   true
 }
+
+/// True when an 18-character ID card also passes the GB 11643-1999 check code:
+/// the final character must equal the weighted sum of the first 17 digits.
+///
+/// `is_cn_id_card` only checks the shape, so a typo in one digit still passes
+/// it. This predicate rejects such typos.
+pub fn is_cn_id_card_checksum(s : String) -> Bool {
+  let t = text_trim(s)
+  if !is_cn_id_card(t) {
+    return false
+  }
+  let chars = t.to_array()
+  let weights = [7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2]
+  let mut sum = 0
+  for i in 0..<17 {
+    sum = sum + digit_value(chars[i]) * weights[i]
+  }
+  let codes = ['1', '0', 'X', '9', '8', '7', '6', '5', '4', '3', '2']
+  let expected = codes[sum % 11]
+  let last = chars[17]
+  if expected == 'X' {
+    last == 'X' || last == 'x'
+  } else {
+    last == expected
+  }
+}
+
+/// True when a bank card number also passes the Luhn check.
+///
+/// `is_bank_card` only checks the digit count, so a mistyped digit still
+/// passes it. This predicate rejects such typos.
+pub fn is_bank_card_luhn(s : String) -> Bool {
+  let t = text_trim(s)
+  if !is_bank_card(t) {
+    return false
+  }
+  let chars = t.to_array()
+  let mut sum = 0
+  let mut double = false
+  let mut i = chars.length()
+  while i > 0 {
+    i = i - 1
+    let mut d = digit_value(chars[i])
+    if double {
+      d = d * 2
+      if d > 9 {
+        d = d - 9
+      }
+    }
+    sum = sum + d
+    double = !double
+  }
+  sum % 10 == 0
+}

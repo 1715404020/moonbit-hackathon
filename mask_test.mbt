@@ -142,3 +142,53 @@ test "audit report never echoes an original value" {
     None => assert_false(true)
   }
 }
+
+test "id card checksum rejects a typo that the shape check accepts" {
+  // Shape-only: both pass.
+  assert_true(@moonbit-hackathon.is_cn_id_card("11010519491231002X"))
+  assert_true(@moonbit-hackathon.is_cn_id_card("123456199001011234"))
+  // Checksum: only the genuinely valid ones pass.
+  assert_true(@moonbit-hackathon.is_cn_id_card_checksum("11010519491231002X"))
+  assert_true(@moonbit-hackathon.is_cn_id_card_checksum("11010519491231002x"))
+  assert_true(@moonbit-hackathon.is_cn_id_card_checksum("123456199001011233"))
+  assert_eq(@moonbit-hackathon.is_cn_id_card_checksum("123456199001011234"), false)
+  assert_eq(@moonbit-hackathon.is_cn_id_card_checksum("12345619900101123"), false)
+}
+
+test "bank card luhn rejects a typo that the digit count accepts" {
+  assert_true(@moonbit-hackathon.is_bank_card("4532015112830366"))
+  assert_true(@moonbit-hackathon.is_bank_card("4532015112830367"))
+  assert_true(@moonbit-hackathon.is_bank_card_luhn("4532015112830366"))
+  assert_eq(@moonbit-hackathon.is_bank_card_luhn("4532015112830367"), false)
+  assert_eq(@moonbit-hackathon.is_bank_card_luhn("1234"), false)
+}
+
+test "policy can use the checksum validators" {
+  let rules = [
+    @moonbit-hackathon.MaskRule::new(
+      "id",
+      "id-card",
+      fn(s) { @moonbit-hackathon.is_cn_id_card_checksum(s) },
+      fn(s) { @moonbit-hackathon.mask_id_card(s) },
+    ),
+    @moonbit-hackathon.MaskRule::new(
+      "card",
+      "bank",
+      fn(s) { @moonbit-hackathon.is_bank_card_luhn(s) },
+      fn(s) { @moonbit-hackathon.mask_bank_card(s) },
+    ),
+  ]
+  let policy = @moonbit-hackathon.MaskPolicy::new(rules).with_strict()
+  let table = @moonbit-hackathon.parse_csv("id,card\n11010519491231002X,4532015112830366\n123456199001011234,4532015112830367")
+  let outcome = policy.apply(table)
+  assert_eq(outcome.table().get(0, 0), Some("110105**********2X"))
+  assert_eq(outcome.table().get(0, 1), Some("************0366"))
+  // Both cells on the second row fail their checksum and stay untouched.
+  assert_eq(outcome.table().get(1, 0), Some("123456199001011234"))
+  assert_eq(outcome.table().get(1, 1), Some("4532015112830367"))
+  assert_eq(outcome.audit()[0].masked(), 1)
+  assert_eq(outcome.audit()[0].invalid(), 1)
+  assert_eq(outcome.audit()[1].masked(), 1)
+  assert_eq(outcome.audit()[1].invalid(), 1)
+  assert_eq(outcome.is_clean(), false)
+}
