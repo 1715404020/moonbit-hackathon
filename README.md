@@ -28,6 +28,15 @@ let schema = Schema::new([Column::new("name", col_required())])
 let problems = schema.validate(masked)                  // 带行号的错误列表
 ```
 
+`RowError::row()` 返回**源文件物理行号，表头计为第 1 行**；表头级问题（如缺列）返回 `0`。行宽不齐的行会额外产生一条 `column == ""` 的错误，消息形如 `row has 3 cells but header declares 2`。
+
+## 已知限制
+
+- `mask_phone` / `mask_id_card` 只按字符数决定掩码，**不校验输入格式**。对脏数据调用会得到「看起来已脱敏」的结果，建议先经 `Schema.validate` 或自行预检。
+- `mask_column` 在列名不存在时**静默返回原表**，调用方需自行确认列存在。
+
+详见 [`复审说明_第二轮_列数校验与差异说明.md`](./复审说明_第二轮_列数校验与差异说明.md) 第四节。
+
 ## 本地开发
 
 ```bash
