@@ -1,4 +1,4 @@
-// Tests for the data toolkit modules — all imports fully qualified.
+﻿// Tests for the data toolkit modules — all imports fully qualified.
 
 test "csv parse simple" {
   let table = @moonbit-hackathon.parse_csv("name,age\nAlice,30\nBob,25")
@@ -155,4 +155,27 @@ test "column to doubles pipeline" {
   let nums = @moonbit-hackathon.column_to_doubles(table, "x")
   assert_eq(nums.length(), 2)
   assert_eq(@moonbit-hackathon.stats_sum(nums), 7.5)
+}
+
+test "schema reports ragged rows with row numbers" {
+  let cols = [
+    @moonbit-hackathon.Column::new("name", @moonbit-hackathon.col_required()),
+    @moonbit-hackathon.Column::new("age", @moonbit-hackathon.col_integer()),
+  ]
+  let schema = @moonbit-hackathon.Schema::new(cols)
+  // Header declares 2 columns; row 2 has an extra cell, row 3 is short.
+  let table = @moonbit-hackathon.parse_csv("name,age\nAlice,30\nBob,25,extra\nCara")
+  let errs = schema.validate(table)
+  assert_eq(errs.length(), 2)
+  assert_eq(errs[0].row(), 2)
+  assert_eq(errs[1].row(), 3)
+  assert_eq(schema.is_valid(table), false)
+}
+
+test "schema accepts rows matching header width" {
+  let cols = [@moonbit-hackathon.Column::new("name", @moonbit-hackathon.col_required())]
+  let schema = @moonbit-hackathon.Schema::new(cols)
+  let table = @moonbit-hackathon.parse_csv("name,note\nAlice,ok\nBob,fine")
+  assert_eq(schema.validate(table).length(), 0)
+  assert_true(schema.is_valid(table))
 }

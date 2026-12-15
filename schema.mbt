@@ -81,9 +81,28 @@ pub fn is_integer_text(s : String) -> Bool {
 }
 
 /// Validate the table against this schema, collecting every violation.
+///
+/// Checks, in order:
+/// 1. Ragged rows — any data row whose cell count differs from the header
+///    count is reported once, with its 1-based row number.
+/// 2. Columns required by the schema but absent from the header.
+/// 3. Per-cell constraints (`required`, `integer`) for every data row.
 pub fn Schema::validate(self : Schema, table : CsvTable) -> Array[RowError] {
   let errors : Array[RowError] = []
   let header = table.headers()
+  let expected = table.column_count()
+  let rows = table.rows()
+  // Ragged rows: cell count must match the header width.
+  for i in 0..<rows.length() {
+    let got = rows[i].length()
+    if got != expected {
+      errors.push({
+        row: i + 1,
+        column: "",
+        message: "row has \{got} cells but header declares \{expected}",
+      })
+    }
+  }
   // Columns required by the schema but absent from the data.
   for col in self.columns {
     if header.search(col.name) is None {
@@ -94,7 +113,6 @@ pub fn Schema::validate(self : Schema, table : CsvTable) -> Array[RowError] {
       })
     }
   }
-  let rows = table.rows()
   for i in 0..<rows.length() {
     let row = rows[i]
     for col in self.columns {
