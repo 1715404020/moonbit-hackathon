@@ -22,6 +22,7 @@ MBT DataKit 是一个纯 MoonBit 实现的数据处理基础库，面向「读�
 | 脱敏器 | `mask.mbt` | 手机号 / 身份证号 / 邮箱 / 姓名 / 银行卡 / IPv4 / 护照号 / 车牌 / 地址掩码 |
 | 格式判定 | `mask_formats.mbt` | 判断单元格是否真的是手机号 / 身份证 / 邮箱 / 银行卡 / IPv4 / 车牌 / 护照号；身份证校验位（GB 11643-1999）与银行卡 Luhn 校验 |
 | 脱敏策略 | `mask_policy.mbt` | 列 → 规则绑定、批量应用、strict/lenient 模式、逐列审计报告（不含原值） |
+| 令牌化 | `mask_token.mbt` | 可逆脱敏：同值同令牌、`apply` 替换、`restore` 还原，适合分组与对账 |
 | 统计 | `stats.mbt` | 均值、中位数、分位数（线性插值）、极值、总和、总体标准差 |
 
 ## 使用示例
@@ -54,16 +55,26 @@ let report = outcome.report_markdown()      // 审计表：masked / blank / inva
 `strict` 模式下，**校验器判定不符的单元格保持原值不动**并计入 `invalid`，调用方据此可以拒绝交付；
 默认的 lenient 模式仍会掩码，但同样记录不符数量。两种模式下审计报告都只含计数，不出现任何原值。
 
+### 可逆脱敏（需要分组或对账时）
+
+```moonbit
+let tokens = TokenMap::from_column("PHONE", table, "phone")
+let tokenized = tokens.apply(table, "phone")   // 13812345678 -> PHONE-1
+// 同一个号码在所有行都是 PHONE-1，所以 GROUP BY 仍然成立
+let restored = tokens.restore(tokenized, "phone")  // 还原
+let report = tokens.report_markdown()          // 只有前缀与去重数量，无原值
+```
+
 ## 已知限制
 
 - `mask_column` 在列名不存在时**静默返回原表**。需要感知这一点时请改用 `MaskPolicy::apply`，它会把该列记为 `missing`。
 - `is_cn_id_card` / `is_bank_card` 只校验形态。需要拒绝录入笔误时改用 `is_cn_id_card_checksum`（GB 11643-1999 校验位）或 `is_bank_card_luhn`（Luhn 校验）。
-- 脱敏是**不可逆**的掩码，不提供令牌化或加密替换。
+- `mask_*` 系列是**不可逆**掩码；需要保留可还原能力时改用 `TokenMap`（可逆令牌化）。两者都不做加密替换。
 
 ## 本地开发
 
 ```bash
-moon test    # 39 个测试全部通过
+moon test    # 44 个测试全部通过
 moon build   # 构建
 ```
 
@@ -96,6 +107,7 @@ moonbit-hackathon/
 ├── mask.mbt              # 9 种敏感数据脱敏器
 ├── mask_formats.mbt      # 敏感数据格式判定
 ├── mask_policy.mbt       # 脱敏策略引擎与审计报告
+├── mask_token.mbt        # 可逆令牌化（同值同令牌）
 ├── stats.mbt             # 数值统计
 ├── *_test.mbt            # 测试
 └── .github/workflows/    # CI（push 触发测试 + 构建）
