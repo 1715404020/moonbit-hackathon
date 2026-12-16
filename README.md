@@ -145,7 +145,7 @@ CI 在每次 push / PR 时执行 `moon test` 与 `moon build`（见 `.github/wor
 HTML 导出与 CLI，本项目均无。
 
 本项目的差异化部分是**脱敏层**：`mask_formats.mbt`、`mask_policy.mbt` 与 `mask.mbt` 提供的
-格式判定（10 个判定器，含身份证校验位与银行卡 Luhn）、9 种中文业务场景脱敏器、策略引擎与不含原值的审计报告，在 `moon-csv-lite` 的 42 个
+格式判定（11 个判定器，含身份证校验位、银行卡 Luhn 与 GB/T 2260 区划编码）、9 种中文业务场景脱敏器、策略引擎与不含原值的审计报告，在 `moon-csv-lite` 的 42 个
 源码文件中没有任何对应实现。
 
 CSV 编解码保留独立实现（MIT，本仓库原创）的原因是可复现构建与评审可直接零依赖验证，
