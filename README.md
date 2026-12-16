@@ -1,4 +1,4 @@
-# MBT DataKit — MoonBit 数据清洗与脱敏工具包
+﻿# MBT DataKit — MoonBit 数据清洗与脱敏工具包
 
 [![CI](https://github.com/1715404020/moonbit-hackathon/actions/workflows/ci.yml/badge.svg)](https://github.com/1715404020/moonbit-hackathon/actions/workflows/ci.yml)
 
@@ -148,7 +148,7 @@ HTML 导出与 CLI，本项目均无。
 格式判定（11 个判定器，含身份证校验位、银行卡 Luhn 与 GB/T 2260 区划编码）、9 种中文业务场景脱敏器、策略引擎与不含原值的审计报告，在 `moon-csv-lite` 的 42 个
 源码文件中没有任何对应实现。
 
-CSV 编解码保留独立实现（MIT，本仓库原创）的原因是可复现构建与评审可直接零依赖验证，
+CSV 编解码为独立实现（MIT，本仓库独立编写）的原因是可复现构建与评审可直接零依赖验证，
 并非主张创新。若应要求改为依赖上游库，脱敏层可独立保留。详见
 [`复审说明_第二轮_复用说明与脱敏扩展.md`](./复审说明_第二轮_复用说明与脱敏扩展.md)。
 
