@@ -149,3 +149,200 @@ pub fn TokenMap::report_markdown(self : TokenMap) -> String {
   out = out + "- distinct values replaced: " + text_int(self.entries.length()) + "\n"
   out
 }
+
+/// Build a map from explicit entries, e.g. ones restored from a file.
+pub fn TokenMap::from_entries(
+  prefix : String,
+  entries : Array[(String, String)]
+) -> TokenMap {
+  let built : Array[TokenEntry] = []
+  for e in entries {
+    built.push({ original: e.0, token: e.1 })
+  }
+  { prefix, entries: built }
+}
+
+/// Escape a string for embedding inside a JSON string literal.
+/// Control characters below 0x20 are replaced with a space.
+fn json_escape(s : String) -> String {
+  let out : Array[Char] = []
+  for c in s.to_array() {
+    match c {
+      '"' => { out.push('\\'); out.push('"') }
+      '\\' => { out.push('\\'); out.push('\\') }
+      '\n' => { out.push('\\'); out.push('n') }
+      '\r' => { out.push('\\'); out.push('r') }
+      '\t' => { out.push('\\'); out.push('t') }
+      _ => {
+        if c.to_int() < 32 {
+          out.push(' ')
+        } else {
+          out.push(c)
+        }
+      }
+    }
+  }
+  String::from_array(out)
+}
+
+fn skip_ws(cs : Array[Char], start : Int) -> Int {
+  let mut i = start
+  while i < cs.length() {
+    let c = cs[i]
+    if c == ' ' || c == '\t' || c == '\n' || c == '\r' {
+      i = i + 1
+    } else {
+      break
+    }
+  }
+  i
+}
+
+fn parse_json_string(cs : Array[Char], start : Int) -> (String, Int)? {
+  if start >= cs.length() || cs[start] != '"' {
+    return None
+  }
+  let out : Array[Char] = []
+  let mut i = start + 1
+  while i < cs.length() {
+    let c = cs[i]
+    if c == '"' {
+      return Some((String::from_array(out), i + 1))
+    } else if c == '\\' {
+      if i + 1 >= cs.length() {
+        return None
+      }
+      let e = cs[i + 1]
+      match e {
+        '"' => { out.push('"'); i = i + 2 }
+        '\\' => { out.push('\\'); i = i + 2 }
+        '/' => { out.push('/'); i = i + 2 }
+        'b' => { out.push('\b'); i = i + 2 }
+        'f' => { out.push('\f'); i = i + 2 }
+        'n' => { out.push('\n'); i = i + 2 }
+        'r' => { out.push('\r'); i = i + 2 }
+        't' => { out.push('\t'); i = i + 2 }
+        _ => return None
+      }
+    } else {
+      out.push(c)
+      i = i + 1
+    }
+  }
+  None
+}
+
+/// Serialize the token map to a single-line JSON document:
+/// `{"prefix":"PHONE","entries":[["13812345678","PHONE-1"], ...]}`.
+///
+/// The output contains the original values, so store it with the same care as
+/// the source data. It exists so the mapping can be persisted and reused for
+/// later reconciliation without keeping the whole clear-text table around.
+pub fn TokenMap::to_json(self : TokenMap) -> String {
+  let mut out = "{\"prefix\":\"" + json_escape(self.prefix) + "\",\"entries\":["
+  for i in 0..<self.entries.length() {
+    if i > 0 {
+      out = out + ","
+    }
+    let e = self.entries[i]
+    out = out + "[\"" + json_escape(e.original) + "\",\"" + json_escape(e.token) + "\"]"
+  }
+  out + "]}"
+}
+
+/// Parse a document produced by `to_json`. Returns `None` on any
+/// malformed input; never throws.
+pub fn TokenMap::from_json(json : String) -> TokenMap? {
+  let cs = json.to_array()
+  let n = cs.length()
+  let i0 = skip_ws(cs, 0)
+  if i0 >= n || cs[i0] != '{' {
+    return None
+  }
+  let i1 = skip_ws(cs, i0 + 1)
+  match parse_json_string(cs, i1) {
+    None => None
+    Some((key1, i2)) => {
+      if key1 != "prefix" {
+        return None
+      }
+      let i3 = skip_ws(cs, i2)
+      if i3 >= n || cs[i3] != ':' {
+        return None
+      }
+      match parse_json_string(cs, skip_ws(cs, i3 + 1)) {
+        None => None
+        Some((prefix, i4)) => {
+          let i5 = skip_ws(cs, i4)
+          if i5 >= n || cs[i5] != ',' {
+            return None
+          }
+          match parse_json_string(cs, skip_ws(cs, i5 + 1)) {
+            None => None
+            Some((key2, i6)) => {
+              if key2 != "entries" {
+                return None
+              }
+              let i7 = skip_ws(cs, i6)
+              if i7 >= n || cs[i7] != ':' {
+                return None
+              }
+              let i8 = skip_ws(cs, i7 + 1)
+              if i8 >= n || cs[i8] != '[' {
+                return None
+              }
+              let mut i = skip_ws(cs, i8 + 1)
+              let entries : Array[TokenEntry] = []
+              let mut expect_item = true
+              let mut done = false
+              while !done {
+                let j = skip_ws(cs, i)
+                if j >= n {
+                  return None
+                }
+                if cs[j] == ']' {
+                  i = j + 1
+                  done = true
+                } else if !expect_item && cs[j] == ',' {
+                  i = j + 1
+                  expect_item = true
+                } else if expect_item && cs[j] == '[' {
+                  let j2 = skip_ws(cs, j + 1)
+                  match parse_json_string(cs, j2) {
+                    None => return None
+                    Some((original, k1)) => {
+                      let k2 = skip_ws(cs, k1)
+                      if k2 >= n || cs[k2] != ',' {
+                        return None
+                      }
+                      match parse_json_string(cs, skip_ws(cs, k2 + 1)) {
+                        None => return None
+                        Some((token, k3)) => {
+                          let k4 = skip_ws(cs, k3)
+                          if k4 >= n || cs[k4] != ']' {
+                            return None
+                          }
+                          entries.push({ original, token })
+                          i = k4 + 1
+                          expect_item = false
+                        }
+                      }
+                    }
+                  }
+                } else {
+                  return None
+                }
+              }
+              let iEnd = skip_ws(cs, i)
+              if iEnd < n && cs[iEnd] == '}' && skip_ws(cs, iEnd + 1) == n {
+                Some({ prefix, entries })
+              } else {
+                None
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

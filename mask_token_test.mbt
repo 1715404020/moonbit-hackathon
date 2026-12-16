@@ -62,3 +62,44 @@ test "token report carries no original value" {
     None => assert_false(true)
   }
 }
+
+test "token map round-trips through JSON" {
+  let entries : Array[(String, String)] = [
+    ("13812345678", "PHONE-1"),
+    ("quote \" and backslash \\", "PHONE-2"),
+    ("line\nbreak", "PHONE-3"),
+    ("中文", "PHONE-4"),
+  ]
+  let m = @moonbit-hackathon.TokenMap::from_entries("PHONE", entries)
+  let json = m.to_json()
+  match @moonbit-hackathon.TokenMap::from_json(json) {
+    Some(back) => {
+      assert_eq(back.prefix(), "PHONE")
+      assert_eq(back.size(), 4)
+      assert_eq(back.original_of("PHONE-1"), Some("13812345678"))
+      assert_eq(back.original_of("PHONE-2"), Some("quote \" and backslash \\"))
+      assert_eq(back.original_of("PHONE-3"), Some("line\nbreak"))
+      assert_eq(back.original_of("PHONE-4"), Some("中文"))
+    }
+    None => assert_false(true)
+  }
+}
+
+test "from_json rejects malformed documents" {
+  match @moonbit-hackathon.TokenMap::from_json("not json") {
+    Some(_) => assert_false(true)
+    None => ()
+  }
+  match @moonbit-hackathon.TokenMap::from_json("{\"prefix\":\"P\",\"entries\":[[\"a\"]]}") {
+    Some(_) => assert_false(true)
+    None => ()
+  }
+  match @moonbit-hackathon.TokenMap::from_json("{\"prefix\":\"P\",\"entries\":[[\"a\",\"b\"],]}") {
+    Some(_) => assert_false(true)
+    None => ()
+  }
+  match @moonbit-hackathon.TokenMap::from_json("{\"prefix\":\"P\",\"entries\":[],\"extra\":1}") {
+    Some(_) => assert_false(true)
+    None => ()
+  }
+}

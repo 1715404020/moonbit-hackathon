@@ -226,3 +226,32 @@ pub fn is_bank_card_luhn(s : String) -> Bool {
   }
   sum % 10 == 0
 }
+
+/// True when the first two digits of `s` are a GB/T 2260 province-level code.
+///
+/// Shape checks (`is_cn_id_card`) and the GB 11643-1999 check digit
+/// (`is_cn_id_card_checksum`) both pass for numbers whose region does not
+/// exist. This predicate rejects those fabricated numbers.
+pub fn is_cn_id_card_region(s : String) -> Bool {
+  let t = text_trim(s)
+  if !is_cn_id_card(t) {
+    return false
+  }
+  let chars = t.to_array()
+  let code = digit_value(chars[0]) * 10 + digit_value(chars[1])
+  match code {
+    11 | 12 | 13 | 14 | 15 => true // Jing-Jin-Ji-Jin-NeiMenggu
+    21 | 22 | 23 => true // Liao-Ji-Hei
+    31 | 32 | 33 | 34 | 35 | 36 | 37 => true // Hu-Su-Zhe-Wan-Min-Gan-Lu
+    41 | 42 | 43 | 44 | 45 | 46 => true // Yu-E-Xiang-Yue-Gui-Qiong
+    50 | 51 | 52 | 53 | 54 => true // YuChuan-Chuan-Gui-Qian-Dian-Zang
+    61 | 62 | 63 | 64 | 65 => true // Shan-Gan-Qing-Ning-Xin
+    71 | 81 | 82 => true // Taiwan, Hong Kong, Macau
+    _ => false
+  }
+}
+
+/// True when `s` passes shape, checksum and region checks together.
+pub fn is_cn_id_card_strong(s : String) -> Bool {
+  is_cn_id_card_checksum(s) && is_cn_id_card_region(s)
+}
