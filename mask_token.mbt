@@ -299,6 +299,9 @@ pub fn TokenMap::from_json(json : String) -> TokenMap? {
                   return None
                 }
                 if cs[j] == ']' {
+                  if expect_item && entries.length() > 0 {
+                    return None
+                  }
                   i = j + 1
                   done = true
                 } else if !expect_item && cs[j] == ',' {
