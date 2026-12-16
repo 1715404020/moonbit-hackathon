@@ -1,4 +1,4 @@
-﻿# MBT DataKit — MoonBit 数据清洗与脱敏工具包
+# MBT DataKit — MoonBit 数据清洗与脱敏工具包
 
 [![CI](https://github.com/1715404020/moonbit-hackathon/actions/workflows/ci.yml/badge.svg)](https://github.com/1715404020/moonbit-hackathon/actions/workflows/ci.yml)
 
@@ -20,9 +20,9 @@ MBT DataKit 是一个纯 MoonBit 实现的数据处理基础库，面向「读�
 | 文本 | `text.mbt` | 去空白、按单/多字符分隔、多空白折叠、行切分 |
 | 校验 | `schema.mbt` | 行宽（列数不齐）+ 按列约束（必填 / 整数 / 任意），返回带行号的错误清单 |
 | 脱敏器 | `mask.mbt` | 手机号 / 身份证号 / 邮箱 / 姓名 / 银行卡 / IPv4 / 护照号 / 车牌 / 地址掩码 |
-| 格式判定 | `mask_formats.mbt` | 判断单元格是否真的是手机号 / 身份证 / 邮箱 / 银行卡 / IPv4 / 车牌 / 护照号；身份证校验位（GB 11643-1999）与银行卡 Luhn 校验 |
+| 格式判定 | `mask_formats.mbt` | 判断单元格是否真的是手机号 / 身份证 / 邮箱 / 银行卡 / IPv4 / 车牌 / 护照号；身份证校验位（GB 11643-1999）、银行卡 Luhn 校验、身份证区划编码（GB/T 2260）校验、三合一强校验 `is_cn_id_card_strong` |
 | 脱敏策略 | `mask_policy.mbt` | 列 → 规则绑定、批量应用、strict/lenient 模式、逐列审计报告（不含原值） |
-| 令牌化 | `mask_token.mbt` | 可逆脱敏：同值同令牌、`apply` 替换、`restore` 还原，适合分组与对账 |
+| 令牌化 | `mask_token.mbt` | 可逆脱敏：同值同令牌、`apply` 替换、`restore` 还原，适合分组与对账；`to_json` / `from_json` 可持久化映射供事后核对 |
 | 统计 | `stats.mbt` | 均值、中位数、分位数（线性插值）、极值、总和、总体标准差 |
 
 ## 使用示例
@@ -63,6 +63,9 @@ let tokenized = tokens.apply(table, "phone")   // 13812345678 -> PHONE-1
 // 同一个号码在所有行都是 PHONE-1，所以 GROUP BY 仍然成立
 let restored = tokens.restore(tokenized, "phone")  // 还原
 let report = tokens.report_markdown()          // 只有前缀与去重数量，无原值
+// 需要跨批次对账时，可以把映射落成 JSON 文件随行带走（含原值，按敏感数据保管）
+let json = tokens.to_json()
+let tokens2 = TokenMap::from_json(json)        // 从文件恢复映射
 ```
 
 ## 已知限制
@@ -128,7 +131,7 @@ moon run examples/masking
 ## 本地开发
 
 ```bash
-moon test    # 48 个测试全部通过
+moon test    # 54 个测试全部通过
 moon build   # 构建
 ```
 
