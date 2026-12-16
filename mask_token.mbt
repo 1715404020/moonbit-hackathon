@@ -174,7 +174,7 @@ fn json_escape(s : String) -> String {
       '\r' => { out.push('\\'); out.push('r') }
       '\t' => { out.push('\\'); out.push('t') }
       _ => {
-        if c.to_int() < 32 {
+        if c < ' ' {
           out.push(' ')
         } else {
           out.push(c)
@@ -217,8 +217,6 @@ fn parse_json_string(cs : Array[Char], start : Int) -> (String, Int)? {
         '"' => { out.push('"'); i = i + 2 }
         '\\' => { out.push('\\'); i = i + 2 }
         '/' => { out.push('/'); i = i + 2 }
-        'b' => { out.push('\b'); i = i + 2 }
-        'f' => { out.push('\f'); i = i + 2 }
         'n' => { out.push('\n'); i = i + 2 }
         'r' => { out.push('\r'); i = i + 2 }
         't' => { out.push('\t'); i = i + 2 }
