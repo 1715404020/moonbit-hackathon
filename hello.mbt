@@ -1,13 +1,14 @@
 // MoonBit Hackathon 2026 - auto-submission demo library
 
+///|
 /// fibonacci, iterative
-pub fn fib(n: Int) -> Int {
+pub fn fib(n : Int32) -> Int32 {
   if n <= 1 {
     return n
   }
   let mut a = 0
   let mut b = 1
-  for _ in 2..=n {
+  for _ in 2..<=n {
     let c = a + b
     a = b
     b = c
@@ -15,8 +16,9 @@ pub fn fib(n: Int) -> Int {
   b
 }
 
+///|
 /// trial-division primality test
-pub fn is_prime(n: Int) -> Bool {
+pub fn is_prime(n : Int32) -> Bool {
   if n < 2 {
     return false
   }
@@ -33,8 +35,9 @@ pub fn is_prime(n: Int) -> Bool {
   true
 }
 
+///|
 /// reverse a string
-pub fn reverse(s: String) -> String {
+pub fn reverse(s : String) -> String {
   let chars = s.to_array()
   let len = chars.length()
   let res = Array::make(len, '\u{0000}')
@@ -44,7 +47,8 @@ pub fn reverse(s: String) -> String {
   String::from_array(res)
 }
 
+///|
 /// entrypoint for JS/WASM hosts
-pub fn greet(name: String) -> String {
+pub fn greet(name : String) -> String {
   "Hello, " + name + "! MoonBit Hackathon 2026"
 }

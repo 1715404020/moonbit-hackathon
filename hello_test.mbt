@@ -1,3 +1,4 @@
+///|
 test "fib basics" {
   assert_eq(@moonbit-hackathon.fib(0), 0)
   assert_eq(@moonbit-hackathon.fib(1), 1)
@@ -10,6 +11,7 @@ test "fib basics" {
   assert_eq(@moonbit-hackathon.fib(46), 1836311903)
 }
 
+///|
 test "is_prime basics" {
   assert_eq(@moonbit-hackathon.is_prime(0), false)
   assert_eq(@moonbit-hackathon.is_prime(1), false)
@@ -24,6 +26,7 @@ test "is_prime basics" {
   assert_eq(@moonbit-hackathon.is_prime(-7), false)
 }
 
+///|
 test "reverse basics" {
   assert_eq(@moonbit-hackathon.reverse(""), "")
   assert_eq(@moonbit-hackathon.reverse("a"), "a")
@@ -33,7 +36,11 @@ test "reverse basics" {
   assert_eq(@moonbit-hackathon.reverse("中文"), "文中")
 }
 
+///|
 test "greet format" {
-  assert_eq(@moonbit-hackathon.greet("MoonBit"), "Hello, MoonBit! MoonBit Hackathon 2026")
+  assert_eq(
+    @moonbit-hackathon.greet("MoonBit"),
+    "Hello, MoonBit! MoonBit Hackathon 2026",
+  )
   assert_eq(@moonbit-hackathon.greet(""), "Hello, ! MoonBit Hackathon 2026")
 }

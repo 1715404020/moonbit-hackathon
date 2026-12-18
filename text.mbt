@@ -1,9 +1,11 @@
 // Text normalization and splitting helpers.
 
+///|
 fn is_space_char(c : Char) -> Bool {
   c == ' ' || c == '\t' || c == '\r' || c == '\n'
 }
 
+///|
 /// Trim ASCII whitespace from both ends.
 pub fn text_trim(s : String) -> String {
   let chars = s.to_array()
@@ -23,6 +25,7 @@ pub fn text_trim(s : String) -> String {
   String::from_array(out)
 }
 
+///|
 /// Trim every field in a row.
 pub fn text_trim_all(row : Array[String]) -> Array[String] {
   let out : Array[String] = []
@@ -32,6 +35,7 @@ pub fn text_trim_all(row : Array[String]) -> Array[String] {
   out
 }
 
+///|
 /// Split text on a single-character delimiter, keeping empty fields.
 pub fn text_split(s : String, delim : Char) -> Array[String] {
   let out : Array[String] = []
@@ -48,6 +52,7 @@ pub fn text_split(s : String, delim : Char) -> Array[String] {
   out
 }
 
+///|
 /// Split text on any of the given delimiters.
 pub fn text_split_any(s : String, delims : Array[Char]) -> Array[String] {
   let out : Array[String] = []
@@ -64,6 +69,7 @@ pub fn text_split_any(s : String, delims : Array[Char]) -> Array[String] {
   out
 }
 
+///|
 /// Split into trimmed lines, dropping trailing blank lines.
 pub fn text_split_lines(s : String) -> Array[String] {
   let raw = text_split(s, '\n')
@@ -83,6 +89,7 @@ pub fn text_split_lines(s : String) -> Array[String] {
   out
 }
 
+///|
 /// Collapse runs of whitespace into one space and trim the ends.
 pub fn text_normalize_space(s : String) -> String {
   let out : Array[Char] = []
@@ -101,16 +108,19 @@ pub fn text_normalize_space(s : String) -> String {
   String::from_array(out)
 }
 
+///|
 /// True when the string is empty or contains only whitespace.
 pub fn text_is_blank(s : String) -> Bool {
   text_trim(s).length() == 0
 }
 
+///|
 /// Number of characters (not bytes).
-pub fn text_char_count(s : String) -> Int {
+pub fn text_char_count(s : String) -> Int32 {
   s.char_length()
 }
 
+///|
 /// Keep only characters accepted by the predicate.
 pub fn text_filter(s : String, keep : (Char) -> Bool) -> String {
   let out : Array[Char] = []
@@ -122,13 +132,15 @@ pub fn text_filter(s : String, keep : (Char) -> Bool) -> String {
   String::from_array(out)
 }
 
+///|
 /// Remove all whitespace characters.
 pub fn text_strip_space(s : String) -> String {
   text_filter(s, fn(c) { !is_space_char(c) })
 }
 
+///|
 /// Decimal string for a non-negative integer.
-pub fn text_int(n : Int) -> String {
+pub fn text_int(n : Int32) -> String {
   let digits = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
   if n <= 0 {
     return "0"

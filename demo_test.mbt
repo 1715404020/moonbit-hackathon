@@ -1,5 +1,6 @@
 // Pins the demo report so `moon run examples/masking` cannot silently rot.
 
+///|
 fn demo_has(haystack : String, needle : String) -> Bool {
   match haystack.find(needle) {
     Some(_) => true
@@ -7,6 +8,7 @@ fn demo_has(haystack : String, needle : String) -> Bool {
   }
 }
 
+///|
 test "demo report walks through every stage" {
   let report = @moonbit-hackathon.demo_masking_report()
   assert_true(demo_has(report, "1. 原始数据"))
@@ -16,6 +18,7 @@ test "demo report walks through every stage" {
   assert_true(demo_has(report, "5. 还原"))
 }
 
+///|
 test "demo report flags the ragged row with its source line" {
   let report = @moonbit-hackathon.demo_masking_report()
   assert_true(demo_has(report, "问题数：1"))
@@ -23,6 +26,7 @@ test "demo report flags the ragged row with its source line" {
   assert_true(demo_has(report, "row has 2 cells but header declares 3"))
 }
 
+///|
 test "demo report masks valid values and leaves the placeholder alone" {
   let report = @moonbit-hackathon.demo_masking_report()
   assert_true(demo_has(report, "138****5678"))
@@ -31,6 +35,7 @@ test "demo report masks valid values and leaves the placeholder alone" {
   assert_true(demo_has(report, "全部合规：否"))
 }
 
+///|
 test "demo report keeps repeated values on one token and restores them" {
   let report = @moonbit-hackathon.demo_masking_report()
   assert_true(demo_has(report, "PHONE-1"))

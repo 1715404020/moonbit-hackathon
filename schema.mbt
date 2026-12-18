@@ -1,60 +1,82 @@
-﻿// Schema validation for tabular data.
+// Schema validation for tabular data.
 
+///|
 /// Column type constraint, represented by a tag string.
 /// Valid tags: "any", "required", "integer".
 pub type ColType = String
 
+///|
 /// A column that accepts any value.
-pub fn col_any() -> ColType { "any" }
-/// A column that must contain non-blank text.
-pub fn col_required() -> ColType { "required" }
-/// A column that must contain an integer.
-pub fn col_integer() -> ColType { "integer" }
+pub fn col_any() -> ColType {
+  "any"
+}
 
+///|
+/// A column that must contain non-blank text.
+pub fn col_required() -> ColType {
+  "required"
+}
+
+///|
+/// A column that must contain an integer.
+pub fn col_integer() -> ColType {
+  "integer"
+}
+
+///|
 /// One column definition: a name plus the constraint applied to its cells.
 pub struct Column {
   name : String
   kind : ColType
 }
 
+///|
 /// A single row-level validation problem.
 pub struct RowError {
-  row : Int
+  row : Int32
   column : String
   message : String
 }
 
+///|
 /// Build a column definition.
 pub fn Column::new(name : String, kind : ColType) -> Column {
-  { name, kind }
+  { name, kind, }
 }
 
-/// The line number this error refers to, 1-based and counting the header as line 1.
-/// Row 0 means the problem is about the header itself (e.g. a missing column).
-pub fn RowError::row(self : RowError) -> Int {
+///|
+/// The 1-based CSV record index, counting the header as record 1.
+/// This is not a physical source line number when quoted fields contain
+/// embedded newlines. Row 0 means a header-level problem (e.g. a missing column).
+pub fn RowError::row(self : RowError) -> Int32 {
   self.row
 }
 
+///|
 /// The column name this error refers to.
 pub fn RowError::column(self : RowError) -> String {
   self.column
 }
 
+///|
 /// A human-readable description of the problem.
 pub fn RowError::message(self : RowError) -> String {
   self.message
 }
 
+///|
 /// An ordered list of column constraints.
 pub struct Schema {
   columns : Array[Column]
 }
 
+///|
 /// Build a schema from column definitions.
 pub fn Schema::new(columns : Array[Column]) -> Schema {
   { columns, }
 }
 
+///|
 /// True when the text parses as an optionally-signed decimal integer.
 pub fn is_integer_text(s : String) -> Bool {
   let t = text_trim(s)
@@ -81,11 +103,12 @@ pub fn is_integer_text(s : String) -> Bool {
   ok
 }
 
+///|
 /// Validate the table against this schema, collecting every violation.
 ///
 /// Checks, in order:
 /// 1. Ragged rows — any data row whose cell count differs from the header
-///    count is reported once, with its 1-based line number in the source.
+///    count is reported once, with its 1-based record index (header is 1).
 /// 2. Columns required by the schema but absent from the header.
 /// 3. Per-cell constraints (`required`, `integer`) for every data row.
 pub fn Schema::validate(self : Schema, table : CsvTable) -> Array[RowError] {
@@ -145,12 +168,14 @@ pub fn Schema::validate(self : Schema, table : CsvTable) -> Array[RowError] {
   errors
 }
 
+///|
 /// True when no violations were found.
 pub fn Schema::is_valid(self : Schema, table : CsvTable) -> Bool {
   self.validate(table).length() == 0
 }
 
+///|
 /// Number of violations found.
-pub fn Schema::error_count(self : Schema, table : CsvTable) -> Int {
+pub fn Schema::error_count(self : Schema, table : CsvTable) -> Int32 {
   self.validate(table).length()
 }

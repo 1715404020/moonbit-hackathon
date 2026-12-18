@@ -1,5 +1,6 @@
 // Tests for format validators and policy-driven masking.
 
+///|
 test "format validators accept real values and reject junk" {
   assert_true(@moonbit-hackathon.is_cn_mobile("13812345678"))
   assert_eq(@moonbit-hackathon.is_cn_mobile("abcdefghijk"), false)
@@ -20,14 +21,22 @@ test "format validators accept real values and reject junk" {
   assert_eq(@moonbit-hackathon.is_passport("12345678"), false)
 }
 
+///|
 test "extended maskers keep the useful tail" {
-  assert_eq(@moonbit-hackathon.mask_bank_card("6222021234567890"), "************7890")
+  assert_eq(
+    @moonbit-hackathon.mask_bank_card("6222021234567890"),
+    "************7890",
+  )
   assert_eq(@moonbit-hackathon.mask_ipv4("192.168.1.1"), "192.168.*.*")
   assert_eq(@moonbit-hackathon.mask_passport("E12345678"), "E1******8")
   assert_eq(@moonbit-hackathon.mask_license_plate("粤B12345"), "粤B*****")
-  assert_eq(@moonbit-hackathon.mask_address("广东省深圳市南山区科技园"), "广东省深圳市******")
+  assert_eq(
+    @moonbit-hackathon.mask_address("广东省深圳市南山区科技园"),
+    "广东省深圳市******",
+  )
 }
 
+///|
 test "policy masks every valid cell of a declared column" {
   let rules = [
     @moonbit-hackathon.MaskRule::new(
@@ -38,7 +47,9 @@ test "policy masks every valid cell of a declared column" {
     ),
   ]
   let policy = @moonbit-hackathon.MaskPolicy::new(rules)
-  let table = @moonbit-hackathon.parse_csv("name,phone\n郭隆隆,13812345678\n李四,\n王五,13900001111")
+  let table = @moonbit-hackathon.parse_csv(
+    "name,phone\n郭隆隆,13812345678\n李四,\n王五,13900001111",
+  )
   let outcome = policy.apply(table)
   assert_eq(outcome.table().get(0, 1), Some("138****5678"))
   assert_eq(outcome.table().get(1, 1), Some(""))
@@ -51,6 +62,7 @@ test "policy masks every valid cell of a declared column" {
   assert_true(outcome.is_clean())
 }
 
+///|
 test "strict policy refuses to mask a value that fails its validator" {
   let rules = [
     @moonbit-hackathon.MaskRule::new(
@@ -61,7 +73,9 @@ test "strict policy refuses to mask a value that fails its validator" {
     ),
   ]
   let policy = @moonbit-hackathon.MaskPolicy::new(rules).with_strict()
-  let table = @moonbit-hackathon.parse_csv("name,phone\n郭隆隆,13812345678\n李四,n/a")
+  let table = @moonbit-hackathon.parse_csv(
+    "name,phone\n郭隆隆,13812345678\n李四,n/a",
+  )
   let outcome = policy.apply(table)
   assert_true(policy.is_strict())
   assert_eq(outcome.table().get(0, 1), Some("138****5678"))
@@ -71,6 +85,7 @@ test "strict policy refuses to mask a value that fails its validator" {
   assert_eq(outcome.is_clean(), false)
 }
 
+///|
 test "lenient policy masks anyway but still records the mismatch" {
   let rules = [
     @moonbit-hackathon.MaskRule::new(
@@ -88,6 +103,7 @@ test "lenient policy masks anyway but still records the mismatch" {
   assert_eq(outcome.is_clean(), false)
 }
 
+///|
 test "policy reports a column the table does not have" {
   let rules = [
     @moonbit-hackathon.MaskRule::new(
@@ -103,6 +119,7 @@ test "policy reports a column the table does not have" {
   assert_eq(outcome.is_clean(), false)
 }
 
+///|
 test "mask_cell reports why a value was left alone" {
   let rule = @moonbit-hackathon.MaskRule::new(
     "phone",
@@ -119,6 +136,7 @@ test "mask_cell reports why a value was left alone" {
   assert_eq(ok.reason(), "")
 }
 
+///|
 test "audit report never echoes an original value" {
   let rules = [
     @moonbit-hackathon.MaskRule::new(
@@ -143,6 +161,7 @@ test "audit report never echoes an original value" {
   }
 }
 
+///|
 test "id card checksum rejects a typo that the shape check accepts" {
   // Shape-only: both pass.
   assert_true(@moonbit-hackathon.is_cn_id_card("11010519491231002X"))
@@ -151,10 +170,17 @@ test "id card checksum rejects a typo that the shape check accepts" {
   assert_true(@moonbit-hackathon.is_cn_id_card_checksum("11010519491231002X"))
   assert_true(@moonbit-hackathon.is_cn_id_card_checksum("11010519491231002x"))
   assert_true(@moonbit-hackathon.is_cn_id_card_checksum("123456199001011233"))
-  assert_eq(@moonbit-hackathon.is_cn_id_card_checksum("123456199001011234"), false)
-  assert_eq(@moonbit-hackathon.is_cn_id_card_checksum("12345619900101123"), false)
+  assert_eq(
+    @moonbit-hackathon.is_cn_id_card_checksum("123456199001011234"),
+    false,
+  )
+  assert_eq(
+    @moonbit-hackathon.is_cn_id_card_checksum("12345619900101123"),
+    false,
+  )
 }
 
+///|
 test "bank card luhn rejects a typo that the digit count accepts" {
   assert_true(@moonbit-hackathon.is_bank_card("4532015112830366"))
   assert_true(@moonbit-hackathon.is_bank_card("4532015112830367"))
@@ -163,6 +189,7 @@ test "bank card luhn rejects a typo that the digit count accepts" {
   assert_eq(@moonbit-hackathon.is_bank_card_luhn("1234"), false)
 }
 
+///|
 test "policy can use the checksum validators" {
   let rules = [
     @moonbit-hackathon.MaskRule::new(
@@ -179,7 +206,9 @@ test "policy can use the checksum validators" {
     ),
   ]
   let policy = @moonbit-hackathon.MaskPolicy::new(rules).with_strict()
-  let table = @moonbit-hackathon.parse_csv("id,card\n11010519491231002X,4532015112830366\n123456199001011234,4532015112830367")
+  let table = @moonbit-hackathon.parse_csv(
+    "id,card\n11010519491231002X,4532015112830366\n123456199001011234,4532015112830367",
+  )
   let outcome = policy.apply(table)
   assert_eq(outcome.table().get(0, 0), Some("110105**********2X"))
   assert_eq(outcome.table().get(0, 1), Some("************0366"))

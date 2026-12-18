@@ -1,0 +1,5 @@
+import {
+  "1715404020/moonbit-hackathon" @datakit,
+}
+
+pkgtype(kind: "executable")

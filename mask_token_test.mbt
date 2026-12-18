@@ -1,5 +1,6 @@
 // Tests for reversible tokenization.
 
+///|
 test "token map gives one stable token per distinct value" {
   let table = @moonbit-hackathon.parse_csv(
     "name,phone\n郭隆隆,13812345678\n李四,13900001111\n王五,13812345678",
@@ -14,6 +15,7 @@ test "token map gives one stable token per distinct value" {
   assert_eq(tokens.original_of("PHONE-9"), None)
 }
 
+///|
 test "tokenize then restore round-trips the column" {
   let table = @moonbit-hackathon.parse_csv(
     "name,phone\n郭隆隆,13812345678\n李四,13900001111\n王五,13812345678",
@@ -32,8 +34,11 @@ test "tokenize then restore round-trips the column" {
   assert_eq(restored.get(2, 1), Some("13812345678"))
 }
 
+///|
 test "tokenization leaves blank cells and unknown values alone" {
-  let table = @moonbit-hackathon.parse_csv("name,phone\n甲,\n乙,13812345678\n丙,n/a")
+  let table = @moonbit-hackathon.parse_csv(
+    "name,phone\n甲,\n乙,13812345678\n丙,n/a",
+  )
   let tokens = @moonbit-hackathon.TokenMap::from_column("PHONE", table, "phone")
   // n/a is a non-blank value, so it also gets a token.
   assert_eq(tokens.size(), 2)
@@ -43,6 +48,7 @@ test "tokenization leaves blank cells and unknown values alone" {
   assert_eq(tokenized.get(2, 1), Some("PHONE-2"))
 }
 
+///|
 test "token map on a missing column is empty and a no-op" {
   let table = @moonbit-hackathon.parse_csv("name\n甲")
   let tokens = @moonbit-hackathon.TokenMap::from_column("PHONE", table, "phone")
@@ -51,6 +57,7 @@ test "token map on a missing column is empty and a no-op" {
   assert_eq(applied.get(0, 0), Some("甲"))
 }
 
+///|
 test "token report carries no original value" {
   let table = @moonbit-hackathon.parse_csv("phone\n13812345678")
   let tokens = @moonbit-hackathon.TokenMap::from_column("PHONE", table, "phone")
@@ -63,6 +70,7 @@ test "token report carries no original value" {
   }
 }
 
+///|
 test "token map round-trips through JSON" {
   let entries : Array[(String, String)] = [
     ("13812345678", "PHONE-1"),
@@ -85,20 +93,30 @@ test "token map round-trips through JSON" {
   }
 }
 
+///|
 test "from_json rejects malformed documents" {
   match @moonbit-hackathon.TokenMap::from_json("not json") {
     Some(_) => assert_false(true)
     None => ()
   }
-  match @moonbit-hackathon.TokenMap::from_json("{\"prefix\":\"P\",\"entries\":[[\"a\"]]}") {
+  match
+    @moonbit-hackathon.TokenMap::from_json(
+      "{\"prefix\":\"P\",\"entries\":[[\"a\"]]}",
+    ) {
     Some(_) => assert_false(true)
     None => ()
   }
-  match @moonbit-hackathon.TokenMap::from_json("{\"prefix\":\"P\",\"entries\":[[\"a\",\"b\"],]}") {
+  match
+    @moonbit-hackathon.TokenMap::from_json(
+      "{\"prefix\":\"P\",\"entries\":[[\"a\",\"b\"],]}",
+    ) {
     Some(_) => assert_false(true)
     None => ()
   }
-  match @moonbit-hackathon.TokenMap::from_json("{\"prefix\":\"P\",\"entries\":[],\"extra\":1}") {
+  match
+    @moonbit-hackathon.TokenMap::from_json(
+      "{\"prefix\":\"P\",\"entries\":[],\"extra\":1}",
+    ) {
     Some(_) => assert_false(true)
     None => ()
   }

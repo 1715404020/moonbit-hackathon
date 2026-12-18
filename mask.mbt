@@ -1,7 +1,8 @@
 // Masking helpers for sensitive fields.
 
+///|
 /// Build a run of `n` asterisks.
-fn mask_run(n : Int) -> String {
+fn mask_run(n : Int32) -> String {
   let out : Array[Char] = []
   for _ in 0..<n {
     out.push('*')
@@ -9,8 +10,9 @@ fn mask_run(n : Int) -> String {
   String::from_array(out)
 }
 
+///|
 /// Keep the first `head` and last `tail` characters, mask the middle.
-fn keep_edges(s : String, head : Int, tail : Int) -> String {
+fn keep_edges(s : String, head : Int32, tail : Int32) -> String {
   let chars = s.to_array()
   let n = chars.length()
   if n <= head + tail {
@@ -29,6 +31,7 @@ fn keep_edges(s : String, head : Int, tail : Int) -> String {
   String::from_array(out)
 }
 
+///|
 /// Mask a phone number: keep the first 3 and last 4 digits.
 pub fn mask_phone(s : String) -> String {
   let t = text_trim(s)
@@ -39,6 +42,7 @@ pub fn mask_phone(s : String) -> String {
   keep_edges(t, 3, 4)
 }
 
+///|
 /// Mask an ID card number: keep the first 6 and last 2 characters.
 pub fn mask_id_card(s : String) -> String {
   let t = text_trim(s)
@@ -49,6 +53,7 @@ pub fn mask_id_card(s : String) -> String {
   keep_edges(t, 6, 2)
 }
 
+///|
 /// Mask an email local part: keep the first character and the whole domain.
 pub fn mask_email(s : String) -> String {
   let t = text_trim(s)
@@ -73,6 +78,7 @@ pub fn mask_email(s : String) -> String {
   }
 }
 
+///|
 /// Mask a person name: keep the surname, mask given names.
 pub fn mask_name(s : String) -> String {
   let t = text_trim(s)
@@ -88,6 +94,7 @@ pub fn mask_name(s : String) -> String {
   String::from_array(out)
 }
 
+///|
 /// Mask a bank card number: keep the last 4 digits, mask the rest.
 pub fn mask_bank_card(s : String) -> String {
   let t = text_trim(s)
@@ -98,6 +105,7 @@ pub fn mask_bank_card(s : String) -> String {
   keep_edges(t, 0, 4)
 }
 
+///|
 /// Mask an IPv4 address: keep the first two octets, mask the last two.
 pub fn mask_ipv4(s : String) -> String {
   let t = text_trim(s)
@@ -108,6 +116,7 @@ pub fn mask_ipv4(s : String) -> String {
   parts[0] + "." + parts[1] + ".*.*"
 }
 
+///|
 /// Mask a passport number: keep the first two characters and the last one.
 pub fn mask_passport(s : String) -> String {
   let t = text_trim(s)
@@ -118,6 +127,7 @@ pub fn mask_passport(s : String) -> String {
   keep_edges(t, 2, 1)
 }
 
+///|
 /// Mask a license plate: keep the province character and the city letter.
 pub fn mask_license_plate(s : String) -> String {
   let t = text_trim(s)
@@ -128,6 +138,7 @@ pub fn mask_license_plate(s : String) -> String {
   keep_edges(t, 2, 0)
 }
 
+///|
 /// Mask a street address: keep the leading administrative part, mask the rest.
 pub fn mask_address(s : String) -> String {
   let t = text_trim(s)
@@ -138,11 +149,12 @@ pub fn mask_address(s : String) -> String {
   keep_edges(t, 6, 0)
 }
 
+///|
 /// Apply a masking function to every value in one column.
 pub fn mask_column(
   table : CsvTable,
   column_name : String,
-  masker : (String) -> String
+  masker : (String) -> String,
 ) -> CsvTable {
   let header = table.headers()
   match header.search(column_name) {
@@ -160,7 +172,7 @@ pub fn mask_column(
         }
         new_rows.push(copy)
       }
-      { headers: header, rows: new_rows }
+      { headers: header, rows: new_rows, }
     }
   }
 }

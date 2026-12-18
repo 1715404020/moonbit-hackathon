@@ -1,0 +1,15 @@
+{
+  "distribution": "1.0.0-rc2+ca74ebe6d",
+  "core": "1.0.0-rc2+ca74ebe6d",
+  "expectedVersionLines": [
+    "moon 0.1.20261207 (454d7df 2026-12-07)",
+    "moonc v1.0.0-rc2+ca74ebe6d (2026-12-04)",
+    "moonrun 0.1.20261207 (454d7df 2026-12-07)"
+  ],
+  "verifiedArchiveUrls": [
+    "https://cli.moonbitlang.com/binaries/1.0.0-rc2%2Bca74ebe6d/moonbit-linux-x86_64.tar.gz",
+    "https://cli.moonbitlang.com/binaries/1.0.0-rc2%2Bca74ebe6d/moonbit-windows-x86_64.zip",
+    "https://cli.moonbitlang.com/cores/core-1.0.0-rc2%2Bca74ebe6d.tar.gz",
+    "https://cli.moonbitlang.com/cores/core-1.0.0-rc2%2Bca74ebe6d.zip"
+  ]
+}

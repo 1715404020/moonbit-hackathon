@@ -1,22 +1,46 @@
-﻿# MBT DataKit — MoonBit 数据清洗与脱敏工具包
+# MBT DataKit — 表格微数据发布与组合识别风险分析
 
 [![CI](https://github.com/1715404020/moonbit-hackathon/actions/workflows/ci.yml/badge.svg)](https://github.com/1715404020/moonbit-hackathon/actions/workflows/ci.yml)
 
 MBT DataKit 是一个纯 MoonBit 实现的数据处理基础库，面向「读取 → 清洗 → 校验 → 脱敏 → 输出」链路。
 所有函数不依赖外部运行时，可编译为 wasm / wasm-gc，适合浏览器、CLI 与边缘环境复用。
 
-**本项目的核心是脱敏层**：把敏感数据从导出文件、样本数据和对外报表中安全移除，并且**能够证明真的移除了**
-——而不是调完掩码函数就以为安全。脱敏相关代码占源码约 52%。
+**2026-12-18 重审调整：此前把脱敏层当主要增量的论证不成立。**
+组委会指出 CSV 能力与 `moon-csv-lite`、脱敏校验/审计/可逆映射与 `moonbit-deid` 重合，本项目接受这一功能重合判断。
+这些模块保留为基础，不再用它们宣称独有性，也不以源码行数、代码比例或提交数证明项目增量。
+
+新增主线是**联合准标识符的群体级风险检查**：`privacy_release.mbt` 按多个字段的组合精确统计等价类，
+小于 k 的类整组抑制，超出抑制预算则不生成 CSV；`privacy_composition.mbt` 对齐同一人群的两份发布分组，
+检查两份单独合格的分组在取交集后是否缩小为单人。
+这属于经典 k 匿名与组合风险方法的工程实现，不主张算法发明、生态首次或自动满足法律上的匿名化要求。
 
 > 本仓库参加 2026 MoonBit 国产基础软件开源大赛·12 月黑客松。
-> 项目申报书见 [`项目申报书.md`](./项目申报书.md)；含初审回应第 8 节的详细版见 [`申报书.md`](./申报书.md)；
-> 与 `moon-csv-lite` 的复用关系与本轮新增工作说明见 [`复审说明_第二轮_复用说明与脱敏扩展.md`](./复审说明_第二轮_复用说明与脱敏扩展.md)。
+> 当前 AI 辅助技术核验资料见 [`项目申报书.md`](./项目申报书.md) 与 [`复审说明_第三轮_群体隐私分析.md`](./复审说明_第三轮_群体隐私分析.md)。十二月报名表明确要求申报书由选手本人撰写，一页以内 Markdown、至少三个完整预期场景；这些技术资料不能直接当作本人申报书提交。
+> `申报书.md`、第二轮复审说明、`项目申报书.pdf`、`_proposal.html` 是历史材料，未反映本轮调整，请勿提交旧版。
+
+## 新主线：一个可复现的反例
+
+四个人的年龄分组分别为 `{u1,u2}`、`{u3,u4}`，地区分组分别为 `{u1,u3}`、`{u2,u4}`。
+每份发布单看均为 2 人一组，但知道两组归属后，每个交集都只剩 1 人。单字段掩码和文本泄漏审计不计算此关系。
+
+```bash
+moon run examples/privacy_release
+```
+
+演示顺序：抑制预算 0 拒绝导出 → 预算 1 删除罕见类并仅导出声明列 → 两份各自 2 匿名的分组交集产生 4 个单人风险。
+完整本地验收入口（Node.js 22+，已安装官方 MoonBit 工具链）：`node scripts/validate.mjs`。脚本从自身位置确定项目目录，在 wasm、wasm-gc 和 JS 三个目标上检查、测试、构建并核对演示输出；只跑单目标可加 `--target wasm`。不会安装软件、写账本、推送仓库或发布包。
+失败结果不包含源表、单元格或部分 CSV，只提供固定状态码和总体计数；计数本身也可能敏感，不应直接公开审计结果。
+既有解析器是宽容解析器：新 API 接受**已解析表格**，不把 CSV 语法完整性当作已证明属性。
+`k` 只对声明字段及记录数成立；记录不一定代表独立个人。组合分析另行要求一人一行和完全一致的人群，拒绝重复主体或人群不一致。
+本轮不包含自动泛化、l 多样性、差分隐私、真实攻击者识别率或超过两份发布的组合检查。
 
 ## 模块一览
 
 | 模块 | 文件 | 功能 |
 |---|---|---|
-| CSV | `csv.mbt` | 按 RFC 4180 解析（引号转义、字段内换行）、序列化回 CSV |
+| 联合字段发布 | `privacy_release.mbt` | 声明 QI 与输出列，等价类计数、小类整组抑制、预算拒绝、仅成功返回 CSV |
+| 双发布组合分析 | `privacy_composition.mbt` | 本地稳定主体对齐，两份分组交集风险，仅输出总计数 |
+| CSV | `csv.mbt` | 宽容 CSV 编解码（引号转义、字段内换行），不作严格语法认证 |
 | 文本 | `text.mbt` | 去空白、按单/多字符分隔、多空白折叠、行切分 |
 | 校验 | `schema.mbt` | 行宽（列数不齐）+ 按列约束（必填 / 整数 / 任意），返回带行号的错误清单 |
 | 脱敏器 | `mask.mbt` | 手机号 / 身份证号 / 邮箱 / 姓名 / 银行卡 / IPv4 / 护照号 / 车牌 / 地址掩码 |
@@ -36,7 +60,7 @@ let schema = Schema::new([Column::new("name", col_required())])
 let problems = schema.validate(masked)                  // 带行号的错误列表
 ```
 
-`RowError::row()` 返回**源文件物理行号，表头计为第 1 行**；表头级问题（如缺列）返回 `0`。行宽不齐的行会额外产生一条 `column == ""` 的错误，消息形如 `row has 3 cells but header declares 2`。
+`RowError::row()` 返回**CSV 记录序号，表头记录计为 1**；表头级问题（如缺列）返回 `0`。带引号字段可以跨多行，因此这个序号不保证等于源文件物理行号。行宽不齐的行会额外产生一条 `column == ""` 的错误，消息形如 `row has 3 cells but header declares 2`。
 
 ### 可审计的脱敏（推荐）
 
@@ -47,12 +71,12 @@ let policy = MaskPolicy::new([
 ]).with_strict()
 
 let outcome = policy.apply(table)
-let masked_table = outcome.table()          // 已脱敏的表
+  let masked_table = outcome.table()          // 输出表；strict 模式的无效值保持原值
 let clean = outcome.is_clean()              // false：存在格式不符或缺失的列
 let report = outcome.report_markdown()      // 审计表：masked / blank / invalid / missing
 ```
 
-`strict` 模式下，**校验器判定不符的单元格保持原值不动**并计入 `invalid`，调用方据此可以拒绝交付；
+`strict` 模式下，**校验器判定不符的单元格保持原值不动**并计入 `invalid`，所以此结果不能未经检查就当作已脱敏数据交付；调用方应检查 `clean` 并拒绝不合格结果。
 默认的 lenient 模式仍会掩码，但同样记录不符数量。两种模式下审计报告都只含计数，不出现任何原值。
 
 ### 可逆脱敏（需要分组或对账时）
@@ -131,11 +155,19 @@ moon run examples/masking
 ## 本地开发
 
 ```bash
-moon test    # 54 个测试全部通过
+moon test    # 新旧功能回归测试；以本次终端结果为准
 moon build   # 构建
+moon check --deny-warn
+moon test --target wasm-gc --deny-warn
+moon run examples/privacy_release
 ```
 
-CI 在每次 push / PR 时执行 `moon test` 与 `moon build`（见 `.github/workflows/ci.yml`）。
+新增 API 的输入约束、结果语义和信任边界见 [接口说明](./docs/privacy-analysis.md)，AI 辅助、算法参考、合成测试数据和生态调研范围见 [来源记录](./docs/provenance.md)。
+
+CI 已配置为在 wasm、wasm-gc 和 JS 分别执行无警告检查、测试、构建及两个示例（见 `.github/workflows/ci.yml`）。全仓旧源码现已按同一官方格式器整理，验收入口执行真正的 `moon fmt --check`，不再只检查新增文件。演示输出与预期逐行核对，不能仅凭进程退出成功就忽略演示中的失败提示。未推送前不将本地成功描述为远端 CI 通过。
+工具链已固定：发行版和核心库均为 `1.0.0-rc2+ca74ebe6d`，安装 Action 固定至 v1.27 对应提交，详见 `toolchain.lock.json`。所有验收模式会核对实际 moon/moonc/moonrun 版本，不一致即退出；升级须明确修改锁文件、CI 配置并重新验收。此前下载失败的原因是把构建工具 moon 的版本号当成发行版号，现已用编译器 moonc 的发行版号核实 Linux/Windows 工具链和核心库归档均可访问。
+本轮完整验收共 70 项测试，在 wasm、wasm-gc、JS 三个目标上分别全部通过。新参考计算覆盖 4,374 种单次发布输入与策略组合，原组合分析覆盖 256 对分组；这些是有限穷举验证，不代表对任意数据的形式化证明。提交准备状态见 [验收记录](./docs/pre-submit-status.md)。
+全仓格式门禁现已纳入验收；历史模块仅采用官方格式/语法规范化，不把格式变化计为新增功能。JS 后端也纳入 CI 矩阵。
 
 ## 与 moon-csv-lite、NyaCSV 的关系
 
@@ -144,19 +176,25 @@ CI 在每次 push / PR 时执行 `moon test` 与 `moon build`（见 `.github/wor
 `moonbit-community/NyaCSV` 更完整地覆盖——`moon-csv-lite` 另有质量门、漂移检测、图表预览、
 HTML 导出与 CLI，本项目均无。
 
-本项目的差异化部分是**脱敏层**：`mask_formats.mbt`、`mask_policy.mbt` 与 `mask.mbt` 提供的
-格式判定（11 个判定器，含身份证校验位、银行卡 Luhn 与 GB/T 2260 区划编码）、9 种中文业务场景脱敏器、策略引擎与不含原值的审计报告，在 `moon-csv-lite` 的 42 个
-源码文件中没有任何对应实现。
+此外，[`moonbit-deid`](https://github.com/ljlljl678/moonbit-deid) 已覆盖格式校验、文本脱敏、审计、稳定映射及若干发布质量检查。
+所以“CSV 库没有脱敏功能”不能再用于证明本项目增量。
+本轮比较限定为两个对照仓库的 README 和已核读源码：未检出相同的联合 QI 等价类抑制预算发布与双发布交集检查链路，
+不据此推断其他版本或整个生态均无类似实现。详细对照与验收步骤见第三轮说明。
 
-CSV 编解码为独立实现（MIT，本仓库独立编写）的原因是可复现构建与评审可直接零依赖验证，
-并非主张创新。若应要求改为依赖上游库，脱敏层可独立保留。详见
-[`复审说明_第二轮_复用说明与脱敏扩展.md`](./复审说明_第二轮_复用说明与脱敏扩展.md)。
+CSV 编解码作为历史基础模块保留，既不计入本轮新增能力，也不主张相关功能创新。与 `moon-csv-lite`、`moonbit-deid` 的范围对照和本轮验收说明见
+[`复审说明_第三轮_群体隐私分析.md`](./复审说明_第三轮_群体隐私分析.md)。
 
 ## 目录结构
 
 ```
 moonbit-hackathon/
 ├── moon.mod              # MoonBit 项目清单
+├── privacy_release.mbt   # 联合 QI 分组、抑制与发布预算
+├── privacy_composition.mbt # 两次发布分组交集分析
+├── privacy_release_test.mbt # 新增隐私功能测试
+├── privacy_release_properties_test.mbt # 独立逐人计数参考与快照边界测试
+├── scripts/validate.mjs   # Windows/Linux 本地与 CI 共用验收入口
+├── docs/                 # 接口边界与来源说明
 ├── hello.mbt             # 示例函数（fib / is_prime / reverse / greet）
 ├── csv.mbt               # CSV 解析与序列化
 ├── text.mbt              # 文本规范化与切分
@@ -168,6 +206,7 @@ moonbit-hackathon/
 ├── stats.mbt             # 数值统计
 ├── demo.mbt              # 端到端演示报告（被测试锁定）
 ├── examples/masking/     # 可运行示例：moon run examples/masking
+├── examples/privacy_release/ # 群体隐私演示：moon run examples/privacy_release
 ├── *_test.mbt            # 测试
 └── .github/workflows/    # CI（push 触发测试 + 构建）
 ```

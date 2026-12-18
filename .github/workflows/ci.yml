@@ -7,38 +7,49 @@ on:
     branches: [main]
   workflow_dispatch: {}
 
+permissions:
+  contents: read
+
 jobs:
   test-and-build:
-    name: Test & Build
+    name: Check, test and demonstrate (${{ matrix.target }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [wasm, wasm-gc, js]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup MoonBit
-        uses: hustcer/setup-moonbit@v1
+        uses: hustcer/setup-moonbit@31d563abde3bedd3ea78c9c53d4c02fa76e71178 # v1.27
         with:
-          version: latest
+          version: '1.0.0-rc2+ca74ebe6d'
+          core-version: '1.0.0-rc2+ca74ebe6d'
 
-      - name: Cache MoonBit home
-        uses: actions/cache@v4
+      - name: Record toolchain
+        run: moon version --all
+
+      - name: Setup Node for portable validation
+        uses: actions/setup-node@v4
         with:
-          path: |
-            ~/.moon
-          key: ${{ runner.os }}-moonhome-${{ hashFiles('moon.mod', 'hello.mbt', 'hello_test.mbt') }}
-          restore-keys: |
-            ${{ runner.os }}-moonhome-
+          node-version: '22'
+
+      - name: Verify locked toolchain and whole-repository formatting
+        run: node scripts/validate.mjs --format-only
+
+      - name: Check without warnings
+        run: moon check --target ${{ matrix.target }} --deny-warn
 
       - name: Run tests
-        run: moon test
+        run: moon test --target ${{ matrix.target }} --deny-warn
 
       - name: Build
-        run: moon build
+        run: moon build --target ${{ matrix.target }}
 
-      - name: Run example
-        run: moon run examples/masking
+      - name: Run original masking example
+        run: moon run examples/masking --target ${{ matrix.target }}
 
-      - name: Check output
-        run: |
-          find _build -name "*.wasm" -o -name "*.core" | head -20
-          echo "build ok"
+      - name: Run group privacy example
+        run: node scripts/validate.mjs --target ${{ matrix.target }} --demo-only

@@ -5,6 +5,7 @@
 //
 //     moon run examples/masking
 
+///|
 /// A small messy CSV: one repeated phone number, one placeholder that is not a
 /// phone number, one ID number with a wrong check code, and one ragged row.
 fn demo_sample_csv() -> String {
@@ -16,6 +17,7 @@ fn demo_sample_csv() -> String {
   s
 }
 
+///|
 /// Render the whole demonstration: structure problems, strict masking with its
 /// audit trail, reversible tokenization, and the restore step.
 pub fn demo_masking_report() -> String {
@@ -32,13 +34,21 @@ pub fn demo_masking_report() -> String {
   let problems = schema.validate(table)
   out = out + "问题数：" + text_int(problems.length()) + "\n\n"
   for p in problems {
-    let line = "- 第 " + text_int(p.row()) + " 行，列「" + p.column() + "」：" + p.message() + "\n"
+    let line = "- 第 " +
+      text_int(p.row()) +
+      " 行，列「" +
+      p.column() +
+      "」：" +
+      p.message() +
+      "\n"
     out = out + line
   }
 
   out = out + "\n# 3. 严格脱敏（格式不符则保持原值）\n\n"
   let policy = MaskPolicy::new([
-    MaskRule::new("手机号", "mobile", fn(s) { is_cn_mobile(s) }, fn(s) { mask_phone(s) }),
+    MaskRule::new("手机号", "mobile", fn(s) { is_cn_mobile(s) }, fn(s) {
+      mask_phone(s)
+    }),
     MaskRule::new(
       "身份证号",
       "id-card",

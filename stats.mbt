@@ -1,5 +1,6 @@
 // Basic statistics over numeric samples.
 
+///|
 /// Return a copy of the values sorted ascending (insertion sort; inputs are small).
 fn sorted_values(values : Array[Double]) -> Array[Double] {
   let out : Array[Double] = []
@@ -24,6 +25,7 @@ fn sorted_values(values : Array[Double]) -> Array[Double] {
   out
 }
 
+///|
 /// Arithmetic mean, or None for an empty input.
 pub fn stats_mean(values : Array[Double]) -> Double? {
   let n = values.length()
@@ -37,6 +39,7 @@ pub fn stats_mean(values : Array[Double]) -> Double? {
   Some(sum / n.to_double())
 }
 
+///|
 /// Median, or None for an empty input.
 pub fn stats_median(values : Array[Double]) -> Double? {
   let n = values.length()
@@ -50,6 +53,7 @@ pub fn stats_median(values : Array[Double]) -> Double? {
   Some((s[n / 2 - 1] + s[n / 2]) / 2.0)
 }
 
+///|
 /// Quantile by linear interpolation; `q` is clamped to [0, 1].
 pub fn stats_quantile(values : Array[Double], q : Double) -> Double? {
   let n = values.length()
@@ -60,13 +64,7 @@ pub fn stats_quantile(values : Array[Double], q : Double) -> Double? {
   if n == 1 {
     return Some(s[0])
   }
-  let clamped = if q < 0.0 {
-    0.0
-  } else if q > 1.0 {
-    1.0
-  } else {
-    q
-  }
+  let clamped = if q < 0.0 { 0.0 } else if q > 1.0 { 1.0 } else { q }
   let pos = clamped * (n - 1).to_double()
   let lo = pos.to_int()
   if lo >= n - 1 {
@@ -76,6 +74,7 @@ pub fn stats_quantile(values : Array[Double], q : Double) -> Double? {
   Some(s[lo] + (s[lo + 1] - s[lo]) * frac)
 }
 
+///|
 /// Smallest value, or None for an empty input.
 pub fn stats_min(values : Array[Double]) -> Double? {
   let n = values.length()
@@ -91,6 +90,7 @@ pub fn stats_min(values : Array[Double]) -> Double? {
   Some(m)
 }
 
+///|
 /// Largest value, or None for an empty input.
 pub fn stats_max(values : Array[Double]) -> Double? {
   let n = values.length()
@@ -106,6 +106,7 @@ pub fn stats_max(values : Array[Double]) -> Double? {
   Some(m)
 }
 
+///|
 /// Population standard deviation, or None for an empty input.
 pub fn stats_std_dev(values : Array[Double]) -> Double? {
   match stats_mean(values) {
@@ -121,6 +122,7 @@ pub fn stats_std_dev(values : Array[Double]) -> Double? {
   }
 }
 
+///|
 /// Sum of all values (0.0 for an empty input).
 pub fn stats_sum(values : Array[Double]) -> Double {
   let mut acc = 0.0
@@ -130,6 +132,7 @@ pub fn stats_sum(values : Array[Double]) -> Double {
   acc
 }
 
+///|
 /// Parse a simple decimal number (optional sign, digits, optional fraction).
 /// Returns None for malformed input. Kept self-contained to avoid dependencies.
 fn parse_decimal(s : String) -> Double? {
@@ -165,7 +168,8 @@ fn parse_decimal(s : String) -> Double? {
     i = i + 1
     let mut scale = 0.1
     while i < n && chars[i] >= '0' && chars[i] <= '9' {
-      fraction = fraction + (chars[i].to_int() - '0'.to_int()).to_double() * scale
+      fraction = fraction +
+        (chars[i].to_int() - '0'.to_int()).to_double() * scale
       scale = scale / 10.0
       i = i + 1
     }
@@ -181,8 +185,12 @@ fn parse_decimal(s : String) -> Double? {
   }
 }
 
+///|
 /// Convert a numeric CSV column into doubles, skipping unparseable cells.
-pub fn column_to_doubles(table : CsvTable, column_name : String) -> Array[Double] {
+pub fn column_to_doubles(
+  table : CsvTable,
+  column_name : String,
+) -> Array[Double] {
   let out : Array[Double] = []
   let header = table.headers()
   match header.search(column_name) {

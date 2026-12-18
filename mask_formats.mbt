@@ -5,23 +5,27 @@
 // can refuse to "successfully mask" a value that was never sensitive to begin
 // with (for example a placeholder such as "n/a" or a test fixture).
 
+///|
 /// True when `c` is an ASCII digit.
 fn is_ascii_digit(c : Char) -> Bool {
   c >= '0' && c <= '9'
 }
 
+///|
 /// True when `c` is an ASCII letter.
 fn is_ascii_alpha(c : Char) -> Bool {
   (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
 }
 
+///|
 /// True when `c` falls in the common CJK unified ideograph block.
 fn is_cjk_ideograph(c : Char) -> Bool {
   c >= '一' && c <= '龥'
 }
 
+///|
 /// Numeric value of a decimal digit character, or -1 when `c` is not a digit.
-fn digit_value(c : Char) -> Int {
+fn digit_value(c : Char) -> Int32 {
   let digits = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
   for i in 0..<10 {
     if digits[i] == c {
@@ -31,6 +35,7 @@ fn digit_value(c : Char) -> Int {
   -1
 }
 
+///|
 /// True when `s` is non-empty and made only of ASCII digits.
 pub fn is_digits(s : String) -> Bool {
   if s.length() == 0 {
@@ -44,6 +49,7 @@ pub fn is_digits(s : String) -> Bool {
   true
 }
 
+///|
 /// True when `s` looks like a mainland China mobile number: 11 digits
 /// starting with 13 through 19.
 pub fn is_cn_mobile(s : String) -> Bool {
@@ -55,6 +61,7 @@ pub fn is_cn_mobile(s : String) -> Bool {
   chars[0] == '1' && chars[1] >= '3' && chars[1] <= '9'
 }
 
+///|
 /// True when `s` looks like an 18-character mainland ID card: 17 digits
 /// followed by a digit or the check letter X.
 pub fn is_cn_id_card(s : String) -> Bool {
@@ -72,6 +79,7 @@ pub fn is_cn_id_card(s : String) -> Bool {
   is_ascii_digit(last) || last == 'X' || last == 'x'
 }
 
+///|
 /// True when `s` has exactly one `@` with a non-empty local part and a domain
 /// that contains an interior dot.
 pub fn is_email(s : String) -> Bool {
@@ -99,6 +107,7 @@ pub fn is_email(s : String) -> Bool {
   has_dot
 }
 
+///|
 /// True when `s` is 16 to 19 digits, the usual shape of a bank card number.
 pub fn is_bank_card(s : String) -> Bool {
   let t = text_trim(s)
@@ -106,6 +115,7 @@ pub fn is_bank_card(s : String) -> Bool {
   n >= 16 && n <= 19 && is_digits(t)
 }
 
+///|
 /// True when `s` looks like a mainland IPv4 address with every octet in 0..255.
 pub fn is_ipv4(s : String) -> Bool {
   let parts = text_split(text_trim(s), '.')
@@ -127,6 +137,7 @@ pub fn is_ipv4(s : String) -> Bool {
   true
 }
 
+///|
 /// True when `s` looks like a mainland license plate: one CJK province
 /// character, one letter, then five or six alphanumerics.
 pub fn is_cn_license_plate(s : String) -> Bool {
@@ -148,6 +159,7 @@ pub fn is_cn_license_plate(s : String) -> Bool {
   true
 }
 
+///|
 /// True when `s` looks like a passport number: one or two leading letters
 /// followed by six to eight digits.
 pub fn is_passport(s : String) -> Bool {
@@ -173,6 +185,7 @@ pub fn is_passport(s : String) -> Bool {
   true
 }
 
+///|
 /// True when an 18-character ID card also passes the GB 11643-1999 check code:
 /// the final character must equal the weighted sum of the first 17 digits.
 ///
@@ -199,6 +212,7 @@ pub fn is_cn_id_card_checksum(s : String) -> Bool {
   }
 }
 
+///|
 /// True when a bank card number also passes the Luhn check.
 ///
 /// `is_bank_card` only checks the digit count, so a mistyped digit still
@@ -227,6 +241,7 @@ pub fn is_bank_card_luhn(s : String) -> Bool {
   sum % 10 == 0
 }
 
+///|
 /// True when the first two digits of `s` are a GB/T 2260 province-level code.
 ///
 /// Shape checks (`is_cn_id_card`) and the GB 11643-1999 check digit
@@ -251,6 +266,7 @@ pub fn is_cn_id_card_region(s : String) -> Bool {
   }
 }
 
+///|
 /// True when `s` passes shape, checksum and region checks together.
 pub fn is_cn_id_card_strong(s : String) -> Bool {
   is_cn_id_card_checksum(s) && is_cn_id_card_region(s)
