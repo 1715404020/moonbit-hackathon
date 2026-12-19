@@ -87,9 +87,9 @@ moon run examples/privacy_release
 moon run examples/privacy_release --target wasm-gc
 ```
 
-The CI workflow is configured to check, test, build and run both examples on wasm and wasm-gc. Local results do not imply a successful remote CI run before the revision is pushed.
+The CI workflow is configured to check, test, build and run the masking example plus the verified demos on wasm, wasm-gc and JS. Local results do not imply a successful remote CI run before the revision is pushed.
 
-Local verification via `node scripts/validate.mjs` passes the current 96-test suite on wasm, wasm-gc and JS. A separate earlier Colab Linux x86-64 CPU verification with GCC 13.3.0 and the locked MoonBit release passed native check, build, all tests and both examples when the suite had 70 tests; it has not been re-run for the l-diversity additions. Windows native was not verified.
+Local verification via `node scripts/validate.mjs` passes the current 96-test suite on wasm, wasm-gc and JS. A separate earlier Colab Linux x86-64 CPU verification with GCC 13.3.0 and the locked MoonBit release passed native check, build, all tests and the then-existing examples when the suite had 70 tests; it has not been re-run for the l-diversity additions. Windows native was not verified.
 
 The historical baseline sources have now been formatted with the same official toolchain. `node scripts/validate.mjs --format-only` runs the real whole-repository `moon fmt --check`, rather than selecting a subset of files. Formatting changes are not counted as new project functionality.
 
