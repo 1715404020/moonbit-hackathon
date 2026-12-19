@@ -149,6 +149,8 @@ entropy.non_diverse_groups()  // 1
 熵判据用精确整数式 `nⁿ ≥ lⁿ · Πnᵢⁿⁱ`（BigInt 幂方）计算，全程无浮点近似。
 完全均衡的类（如 {x,x,y,y}，熵=1=log₂2）在 l=2 时通过；齐类（熵=0）在 l≥2 时必被抑制；l=1 时 log₂1=0，任何类都通过（即无保护）。
 
+可运行演示（合成数据，输出被 CI 逐行核对）：`moon run examples/entropy_diversity`，现场对比 distinct 放行、entropy 抑制同一个 3:1  dominance 类。
+
 ## 已知限制
 
 - `mask_column` 在列名不存在时**静默返回原表**。需要感知这一点时请改用 `MaskPolicy::apply`，它会把该列记为 `missing`。
@@ -221,7 +223,7 @@ moon run examples/privacy_release
 
 新增 API 的输入约束、结果语义和信任边界见 [接口说明](./docs/privacy-analysis.md)，AI 辅助、算法参考、合成测试数据和生态调研范围见 [来源记录](./docs/provenance.md)。
 
-CI 已配置为在 wasm、wasm-gc 和 JS 分别执行无警告检查、测试、构建及两个示例（见 `.github/workflows/ci.yml`）。全仓旧源码现已按同一官方格式器整理，验收入口执行真正的 `moon fmt --check`，不再只检查新增文件。演示输出与预期逐行核对，不能仅凭进程退出成功就忽略演示中的失败提示。未推送前不将本地成功描述为远端 CI 通过。
+CI 已配置为在 wasm、wasm-gc 和 JS 分别执行无警告检查、测试、构建及三个示例（masking、privacy_release、entropy_diversity，见 `.github/workflows/ci.yml`）。全仓旧源码现已按同一官方格式器整理，验收入口执行真正的 `moon fmt --check`，不再只检查新增文件。演示输出与预期逐行核对，不能仅凭进程退出成功就忽略演示中的失败提示。未推送前不将本地成功描述为远端 CI 通过。
 工具链已固定：发行版和核心库均为 `1.0.0-rc2+ca74ebe6d`，安装 Action 固定至 v1.27 对应提交，详见 `toolchain.lock.json`。所有验收模式会核对实际 moon/moonc/moonrun 版本，不一致即退出；升级须明确修改锁文件、CI 配置并重新验收。此前下载失败的原因是把构建工具 moon 的版本号当成发行版号，现已用编译器 moonc 的发行版号核实 Linux/Windows 工具链和核心库归档均可访问。
 本轮完整验收共 96 项测试，在 wasm、wasm-gc、JS 三个目标上分别全部通过。新参考计算覆盖 4,374 种单次发布输入与策略组合，原组合分析覆盖 256 对分组，distinct l 多样性与 entropy l 多样性的 oracle 各覆盖 256 张小型表；这些是有限穷举验证，不代表对任意数据的形式化证明。提交准备状态见 [验收记录](./docs/pre-submit-status.md)。
 全仓格式门禁现已纳入验收；历史模块仅采用官方格式/语法规范化，不把格式变化计为新增功能。JS 后端也纳入 CI 矩阵。
@@ -268,6 +270,7 @@ moonbit-hackathon/
 ├── demo.mbt              # 端到端演示报告（被测试锁定）
 ├── examples/masking/     # 可运行示例：moon run examples/masking
 ├── examples/privacy_release/ # 群体隐私演示：moon run examples/privacy_release
+├── examples/entropy_diversity/ # l 多样性演示：moon run examples/entropy_diversity
 ├── *_test.mbt            # 测试
 └── .github/workflows/    # CI（push 触发测试 + 构建）
 ```

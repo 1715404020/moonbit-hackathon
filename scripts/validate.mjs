@@ -86,6 +86,23 @@ function checkDemo(target) {
   assert.equal(output, expected, `${target}: executable example no longer matches its verified output`);
   console.log(`Demonstration output verified: ${target}`);
 }
+function checkEntropyDemo(target) {
+  const output = normalize(run(moon, ['run', 'examples/entropy_diversity', '--target', target], true));
+  const expected = [
+    '# 1. distinct l-diversity releases both groups (two distinct values each)',
+    'status=released; input_rows=8; released_rows=8; suppressed_rows=0; small_groups=0; non_diverse_groups=0; min_released_group=4; min_released_diversity=2',
+    'csv_present=true',
+    '# 2. entropy l-diversity suppresses the dominated age=30 group (~0.81 bits < 1)',
+    'status=released; input_rows=8; released_rows=4; suppressed_rows=4; small_groups=0; non_diverse_groups=1; min_released_group=4; min_released_diversity=2',
+    'age,disease', '20,flu', '20,flu', '20,cold', '20,cold',
+    '# 3. a homogeneous group fails entropy l-diversity entirely (0 bits)',
+    'status=no_rows_remaining; input_rows=4; released_rows=0; suppressed_rows=4; small_groups=0; non_diverse_groups=1; min_released_group=0; min_released_diversity=0',
+    'csv_present=false',
+    '',
+  ].join('\n');
+  assert.equal(output, expected, `${target}: entropy example no longer matches its verified output`);
+  console.log(`Entropy demonstration output verified: ${target}`);
+}
 checkToolchain();
 if (!demoOnly && !toolchainOnly) checkFormatting();
 if (!formatOnly && !toolchainOnly) {
@@ -98,5 +115,6 @@ if (!formatOnly && !toolchainOnly) {
       console.log(`Baseline masking example completed: ${target}`);
     }
     checkDemo(target);
+    checkEntropyDemo(target);
   }
 }
