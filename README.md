@@ -19,6 +19,13 @@ MBT DataKit 是一个纯 MoonBit 实现的数据处理基础库，面向「读�
 它针对 k 匿名单独无法防御的同质化攻击（一类记录敏感值全同时，知道目标的准标识符即可推断其敏感值）。
 同样是经典方法的工程实现，不主张算法发明，也不等于 entropy/递归 l 多样性或 t 接近性。
 
+**2026-12-19 再增**：`privacy_entropy_diversity.mbt` 进一步升级为**entropy l 多样性**——
+每个发布等价类的敏感列取值分布须含 ≥ log₂(l) 比特香农熵，否则整类抑制。
+distinct l 多样性只数不同值个数，防不住「类内 99:1、少数派几乎必中」的 dominance 攻击；entropy l 多样性可以。
+MoonBit 的 `Double` 不提供对数、本库又坚持零依赖，故熵检查化为精确整数判据 `nⁿ ≥ lⁿ · Πnᵢⁿⁱ`
+（等价于 H ≥ log₂l，n 为类大小、nᵢ 为各敏感值频数），全程用 `BigInt` 幂方算法精确计算，无浮点、无近似。
+同为经典方法的工程实现（Machanavajjhala et al. 2007），不主张算法发明，也不蕴含 t 接近性或任何法律标准。
+
 > 本仓库参加 2026 MoonBit 国产基础软件开源大赛·12 月黑客松。
 > 当前 AI 辅助技术核验资料见 [`项目申报书.md`](./项目申报书.md) 与 [`复审说明_第三轮_群体隐私分析.md`](./复审说明_第三轮_群体隐私分析.md)。十二月报名表明确要求申报书由选手本人撰写，一页以内 Markdown、至少三个完整预期场景；这些技术资料不能直接当作本人申报书提交。
 > `申报书.md`、第二轮复审说明、`项目申报书.pdf`、`_proposal.html` 是历史材料，未反映本轮调整，请勿提交旧版。
@@ -37,7 +44,7 @@ moon run examples/privacy_release
 失败结果不包含源表、单元格或部分 CSV，只提供固定状态码和总体计数；计数本身也可能敏感，不应直接公开审计结果。
 既有解析器是宽容解析器：新 API 接受**已解析表格**，不把 CSV 语法完整性当作已证明属性。
 `k` 只对声明字段及记录数成立；记录不一定代表独立个人。组合分析另行要求一人一行和完全一致的人群，拒绝重复主体或人群不一致。
-本轮新增 distinct l 多样性（见 `privacy_diversity.mbt`）；自动泛化、差分隐私、真实攻击者识别率、entropy/递归 l 多样性及超过两份发布的组合检查仍不包含。
+本轮新增 distinct l 多样性与 entropy l 多样性（见 `privacy_diversity.mbt`、`privacy_entropy_diversity.mbt`）；自动泛化、差分隐私、真实攻击者识别率、递归 l 多样性及超过两份发布的组合检查仍不包含。
 
 ## 模块一览
 
@@ -46,6 +53,7 @@ moon run examples/privacy_release
 | 联合字段发布 | `privacy_release.mbt` | 声明 QI 与输出列，等价类计数、小类整组抑制、预算拒绝、仅成功返回 CSV |
 | 双发布组合分析 | `privacy_composition.mbt` | 本地稳定主体对齐，两份分组交集风险，仅输出总计数 |
 | l 多样性发布 | `privacy_diversity.mbt` | k 匿名分组 + 敏感列不同值数 ≥ l 检查，防同质化攻击，整类抑制与预算拒绝 |
+| entropy l 多样性发布 | `privacy_entropy_diversity.mbt` | k 匿名分组 + 敏感列香农熵 ≥ log₂l 检查（精确整数判据 nⁿ ≥ lⁿ·Πnᵢⁿⁱ，BigInt 计算），防 dominance 攻击，整类抑制与预算拒绝 |
 | CSV | `csv.mbt` | 宽容 CSV 编解码（引号转义、字段内换行），不作严格语法认证 |
 | 文本 | `text.mbt` | 去空白、按单/多字符分隔、多空白折叠、行切分 |
 | 校验 | `schema.mbt` | 行宽（列数不齐）+ 按列约束（必填 / 整数 / 任意），返回带行号的错误清单 |
@@ -121,6 +129,26 @@ outcome.min_released_diversity() // 2：已发布类中最小的敏感取值数
 `sensitive_column` 只用于类内多样性检查，**不必**出现在 `output_columns` 里；调用方自行决定输出哪些列。
 空白敏感值、缺失列、ragged 行与空数据集都会 fail-closed 阻止整次导出；`report()` 只含状态码与计数，不含任何原值或列名。
 
+### entropy l 多样性发布（防 dominance 攻击）
+
+API 结构与 `LDiversityPlan` 完全一致，换成 `EntropyLDiversityPlan` 即可；判据从「不同值数 ≥ l」升级为「香农熵 ≥ log₂l」。
+下面这个 3:1 的类，distinct 会放行、entropy 会抑制，直观体现后者更强：
+
+```moonbit
+// 一类 4 条记录，敏感值 {x, x, x, y}：distinct=2，distinct l 多样性(l=2)放行；
+// 但熵仅约 0.81 比特 < log₂2=1，entropy l 多样性整类抑制。
+let table = parse_csv("q,s\na,x\na,x\na,x\na,y")
+let distinct_passes = LDiversityPlan::new(["q"], ["q", "s"], "s", 2, 2, 4).release(table).is_released()
+// true
+let entropy = EntropyLDiversityPlan::new(["q"], ["q", "s"], "s", 2, 2, 4).release(table)
+entropy.is_released()         // false
+entropy.reason()              // "no_rows_remaining"
+entropy.non_diverse_groups()  // 1
+```
+
+熵判据用精确整数式 `nⁿ ≥ lⁿ · Πnᵢⁿⁱ`（BigInt 幂方）计算，全程无浮点近似。
+完全均衡的类（如 {x,x,y,y}，熵=1=log₂2）在 l=2 时通过；齐类（熵=0）在 l≥2 时必被抑制；l=1 时 log₂1=0，任何类都通过（即无保护）。
+
 ## 已知限制
 
 - `mask_column` 在列名不存在时**静默返回原表**。需要感知这一点时请改用 `MaskPolicy::apply`，它会把该列记为 `missing`。
@@ -195,7 +223,7 @@ moon run examples/privacy_release
 
 CI 已配置为在 wasm、wasm-gc 和 JS 分别执行无警告检查、测试、构建及两个示例（见 `.github/workflows/ci.yml`）。全仓旧源码现已按同一官方格式器整理，验收入口执行真正的 `moon fmt --check`，不再只检查新增文件。演示输出与预期逐行核对，不能仅凭进程退出成功就忽略演示中的失败提示。未推送前不将本地成功描述为远端 CI 通过。
 工具链已固定：发行版和核心库均为 `1.0.0-rc2+ca74ebe6d`，安装 Action 固定至 v1.27 对应提交，详见 `toolchain.lock.json`。所有验收模式会核对实际 moon/moonc/moonrun 版本，不一致即退出；升级须明确修改锁文件、CI 配置并重新验收。此前下载失败的原因是把构建工具 moon 的版本号当成发行版号，现已用编译器 moonc 的发行版号核实 Linux/Windows 工具链和核心库归档均可访问。
-本轮完整验收共 82 项测试，在 wasm、wasm-gc、JS 三个目标上分别全部通过。新参考计算覆盖 4,374 种单次发布输入与策略组合，原组合分析覆盖 256 对分组，l 多样性 oracle 覆盖 256 张小型表；这些是有限穷举验证，不代表对任意数据的形式化证明。提交准备状态见 [验收记录](./docs/pre-submit-status.md)。
+本轮完整验收共 96 项测试，在 wasm、wasm-gc、JS 三个目标上分别全部通过。新参考计算覆盖 4,374 种单次发布输入与策略组合，原组合分析覆盖 256 对分组，distinct l 多样性与 entropy l 多样性的 oracle 各覆盖 256 张小型表；这些是有限穷举验证，不代表对任意数据的形式化证明。提交准备状态见 [验收记录](./docs/pre-submit-status.md)。
 全仓格式门禁现已纳入验收；历史模块仅采用官方格式/语法规范化，不把格式变化计为新增功能。JS 后端也纳入 CI 矩阵。
 
 ## 与 moon-csv-lite、NyaCSV 的关系
@@ -221,8 +249,10 @@ moonbit-hackathon/
 ├── privacy_release.mbt   # 联合 QI 分组、抑制与发布预算
 ├── privacy_composition.mbt # 两次发布分组交集分析
 ├── privacy_diversity.mbt   # l 多样性发布：k 匿名 + 敏感列不同值数 ≥ l
+├── privacy_entropy_diversity.mbt # entropy l 多样性发布：k 匿名 + 敏感列熵 ≥ log₂l（BigInt 整数判据）
 ├── privacy_release_test.mbt # 新增隐私功能测试
 ├── privacy_diversity_test.mbt # l 多样性测试（含 256 表暴力 oracle）
+├── privacy_entropy_diversity_test.mbt # entropy l 多样性测试（含 256 表暴力 oracle 与 distinct 对比）
 ├── privacy_release_properties_test.mbt # 独立逐人计数参考与快照边界测试
 ├── scripts/validate.mjs   # Windows/Linux 本地与 CI 共用验收入口
 ├── docs/                 # 接口边界与来源说明
