@@ -1,0 +1,46 @@
+name: AI4S recon (temporary)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ai4s-recon]
+
+permissions:
+  contents: write
+
+jobs:
+  recon:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download kit and install SDKs
+        run: |
+          set -x
+          mkdir -p /tmp/ai4s && cd /tmp/ai4s
+          curl -fsSL -o kit.zip https://rsi-judge.115.zone/api/web/c/ai4s-2026/files/ai4s-kit.zip || echo CURL_FAIL
+          python3 -m zipfile -e kit.zip kit || true
+          python3 -m pip install --user pytrio rsijudge swanlab > /tmp/ai4s/pip.log 2>&1 && echo PIP_OK || echo PIP_FAIL
+
+      - name: Collect results into RECON.md and push
+        run: |
+          out="$GITHUB_WORKSPACE/RECON.md"
+          {
+            echo '# AI4S recon'
+            echo '## sha'
+            sha256sum /tmp/ai4s/kit.zip 2>&1
+            echo '## files'
+            find /tmp/ai4s/kit -type f 2>&1 | sort
+            echo '## guide-head'
+            sed -n '1,90p' /tmp/ai4s/kit/guide.md 2>&1 || echo NO_GUIDE
+            echo '## pip-tail'
+            tail -6 /tmp/ai4s/pip.log 2>&1
+            echo '## versions'
+            python3 --version 2>&1
+            python3 -c "import importlib.metadata as m; print('pytrio', m.version('pytrio'))" 2>&1 || true
+            python3 -c "import importlib.metadata as m; print('rsijudge', m.version('rsijudge'))" 2>&1 || true
+            python3 -c "import importlib.metadata as m; print('swanlab', m.version('swanlab'))" 2>&1 || true
+          } > "$out"
+          git add RECON.md
+          git -c user.name=ai4s-recon -c user.email=ai4s-recon@local commit -m "recon: collect results"
+          git push
