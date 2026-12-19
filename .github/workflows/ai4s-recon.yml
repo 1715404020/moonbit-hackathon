@@ -25,22 +25,24 @@ jobs:
       - name: Collect results into RECON.md and push
         run: |
           out="$GITHUB_WORKSPACE/RECON.md"
+          K=/tmp/ai4s/kit/ai4s-kit
           {
-            echo '# AI4S recon'
-            echo '## sha'
-            sha256sum /tmp/ai4s/kit.zip 2>&1
-            echo '## files'
-            find /tmp/ai4s/kit -type f 2>&1 | sort
-            echo '## guide-head'
-            sed -n '1,90p' /tmp/ai4s/kit/guide.md 2>&1 || echo NO_GUIDE
-            echo '## pip-tail'
-            tail -6 /tmp/ai4s/pip.log 2>&1
-            echo '## versions'
-            python3 --version 2>&1
-            python3 -c "import importlib.metadata as m; print('pytrio', m.version('pytrio'))" 2>&1 || true
-            python3 -c "import importlib.metadata as m; print('rsijudge', m.version('rsijudge'))" 2>&1 || true
-            python3 -c "import importlib.metadata as m; print('swanlab', m.version('swanlab'))" 2>&1 || true
+            echo '# AI4S recon 2'
+            echo '## guide 1-140'
+            sed -n '1,140p' "$K/guide.md" 2>&1 || echo NO_GUIDE
+            echo '## topic paper_search'
+            cat "$K/topics/paper_search.md" 2>&1 || echo NO_TOPIC
+            echo '## agent README'
+            cat "$K/agents/paper_search/README.md" 2>&1 || echo NO_AGENT_README
           } > "$out"
+          {
+            echo '## run.py head'
+            sed -n '1,120p' "$K/agents/paper_search/run.py" 2>&1 || echo NO_RUN
+            echo '## sdk.md head'
+            sed -n '1,100p' "$K/sdk.md" 2>&1 || echo NO_SDK
+            echo '## system prompt'
+            sed -n '1,80p' "$K/agents/paper_search/prompts/system.md" 2>&1 || echo NO_PROMPT
+          } >> "$out"
           git add RECON.md
           git -c user.name=ai4s-recon -c user.email=ai4s-recon@local commit -m "recon: collect results"
           git push
