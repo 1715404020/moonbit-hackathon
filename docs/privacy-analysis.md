@@ -41,13 +41,27 @@ For each person, the intersection of their two equivalence classes is the class 
 
 The four-person fixture is synthetic: age groups `{u1,u2}/{u3,u4}`, region groups `{u1,u3}/{u2,u4}`. Both individual partitions meet k=2; all four intersections have size 1. The tests independently count peers for 256 pairs of binary partitions and compare the result with the implementation. Stable subject IDs are **assessment-only inputs**, not anonymized output.
 
+## Distinct l-diversity release
+
+```moonbit
+let plan = LDiversityPlan::new(["age_band"], ["age_band", "disease"], "disease", 2, 2, 2)
+let outcome = plan.release(table)
+// Inspect outcome.reason() and its numeric counters internally.
+```
+
+This module extends the single-release k-anonymity path with a **distinct l-diversity** condition on a declared sensitive column. A class is released only when it holds at least `k` records **and** at least `l` distinct values of the sensitive column; otherwise the whole class is suppressed, and the suppression budget applies to the union of both suppression reasons. The sensitive column drives the diversity check and does not need to appear in the output columns; it also does not need to be a quasi-identifier.
+
+Cells are compared exactly, as in the single-release path: there is no implicit trim, case folding, numeric coercion or generalization. Blank quasi-identifier or sensitive values, ragged records, duplicate/missing/blank headers, an empty dataset, an invalid k, an l below 1, a negative budget, duplicate configured columns, an omitted output QI and a missing sensitive column all block the entire release with a fixed reason code. A successful result contains a serialized projection; failed results contain fixed reason codes and counters, without input headers, cells or partial CSV.
+
+Distinct l-diversity only limits how narrow an inference can be **within this declared model**. It says nothing about entropy-based dominance inside a class (a class split 99/1 can still pass l=2), about recursive (c,l)-diversity, about t-closeness, or about any legal anonymization standard. It counts **records**, not distinct people; repeated records for one person can inflate both k and the apparent diversity. Undeclared background knowledge, additional sensitive attributes and free text remain outside this check, and transforming or adding columns after the check requires re-evaluation.
+
 ## Resource and confidentiality boundaries
 
 The implementation stores encoded keys and per-record bookkeeping in memory. Its map operations avoid a quadratic pairwise intersection loop, but total cost still grows with record count, selected fields and string sizes. There is no streaming input, bounded-memory promise or cryptographic memory erasure. Parsed tables and snapshots may contain sensitive data and require ordinary access controls.
 
 Reports omit literal subject IDs, headers, QI values and memberships. They still reveal aggregate population and suppression information, and should be restricted to internal reviewers. This is not a claim of zero information leakage. Transforming or adding columns after the check requires re-evaluation.
 
-The library consumes an already parsed table. Existing `parse_csv` is permissive and is not a strict syntax-validation boundary. The new modules neither repair malformed CSV nor certify it as valid RFC 4180. No automatic generalization, l-diversity, differential privacy, attribute-disclosure guarantee or composition of three or more releases is implemented.
+The library consumes an already parsed table. Existing `parse_csv` is permissive and is not a strict syntax-validation boundary. The new modules neither repair malformed CSV nor certify it as valid RFC 4180. No automatic generalization, differential privacy, entropy or recursive l-diversity, t-closeness, attribute-disclosure guarantee or composition of three or more releases is implemented; only distinct l-diversity is (see the section above).
 
 ## Reproduction
 
@@ -61,7 +75,7 @@ moon run examples/privacy_release --target wasm-gc
 
 The CI workflow is configured to check, test, build and run both examples on wasm and wasm-gc. Local results do not imply a successful remote CI run before the revision is pushed.
 
-Local JS verification passed. Separate Colab Linux x86-64 CPU verification with GCC 13.3.0 and the locked MoonBit release passed native check, build, all 70 tests and both examples. Windows native was not verified.
+Local verification via `node scripts/validate.mjs` passes the current 82-test suite on wasm, wasm-gc and JS. A separate earlier Colab Linux x86-64 CPU verification with GCC 13.3.0 and the locked MoonBit release passed native check, build, all tests and both examples when the suite had 70 tests; it has not been re-run for the l-diversity additions. Windows native was not verified.
 
 The historical baseline sources have now been formatted with the same official toolchain. `node scripts/validate.mjs --format-only` runs the real whole-repository `moon fmt --check`, rather than selecting a subset of files. Formatting changes are not counted as new project functionality.
 

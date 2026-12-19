@@ -6,6 +6,8 @@ The new group-privacy modules, tests and demonstration were produced with AI ass
 
 - `privacy_release.mbt`: joint tuple grouping, class suppression, explicit output selection and release budget.
 - `privacy_composition.mbt`: two-partition linkage assessment with local subject alignment.
+- `privacy_diversity.mbt`: distinct l-diversity release — k-anonymity grouping plus a per-class check that the declared sensitive column holds at least l distinct values, suppressing whole classes and honoring the suppression budget.
+- `privacy_diversity_test.mbt`: synthetic fixtures, an explicit homogeneity-attack case, and a brute-force oracle over 256 small tables that recounts group sizes and distinct sensitive values directly.
 - `privacy_release_test.mbt`: synthetic fixtures, boundary cases and a direct-counting oracle over 256 partition pairs.
 - `privacy_release_properties_test.mbt`: a separate direct-counting reference for 4,374 release policy cases, source-mutation isolation, invalid column declarations and supplementary Unicode.
 - `scripts/validate.mjs`: Node.js standard-library validation entry point; no package dependencies or install/publication operations.
@@ -16,6 +18,8 @@ The new group-privacy modules, tests and demonstration were produced with AI ass
 These modules call this repository's existing CSV and text helpers. No source files from the two comparison repositories were imported as part of this revision. No network service or identity data is needed to run the tests.
 
 k-anonymity and equivalence-class reasoning are established techniques, not algorithms invented by this project. A conceptual reference is Latanya Sweeney, “k-anonymity: A model for protecting privacy,” 2002, https://doi.org/10.1142/S0218488502001648 . The implementation here groups declared tuples and uses elementary set-intersection reasoning; it is not represented as a port of a particular implementation or as a new privacy theorem.
+
+Distinct l-diversity is likewise an established technique, not an algorithm invented by this project. A conceptual reference is Ashwin Machanavajjhala, Daniel Kifer, Johannes Gehrke and Muthukrishnan Venkatasubramanian, “l-diversity: Privacy beyond k-anonymity,” ACM Transactions on Knowledge Discovery from Data 1(1), 2007, https://doi.org/10.1145/1217293.1217301 . The implementation here counts distinct sensitive values per quasi-identifier equivalence class and suppresses a whole class when it holds fewer than l; it is not a port of a particular implementation and does not claim entropy l-diversity, recursive (c,l)-diversity or t-closeness.
 
 The MIT license at the repository root governs this project's code. The original CSV, masking and statistics modules remain historical baseline functionality, not new functionality attributable to this revision.
 

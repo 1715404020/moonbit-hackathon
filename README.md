@@ -14,6 +14,11 @@ MBT DataKit 是一个纯 MoonBit 实现的数据处理基础库，面向「读�
 检查两份单独合格的分组在取交集后是否缩小为单人。
 这属于经典 k 匿名与组合风险方法的工程实现，不主张算法发明、生态首次或自动满足法律上的匿名化要求。
 
+**2026-12-19 新增**：`privacy_diversity.mbt` 在 k 匿名分组之上增加**distinct l 多样性**检查——
+每个发布的等价类除记录数 ≥ k 外，还须含 ≥ l 个互不相同的敏感列取值，否则整类抑制。
+它针对 k 匿名单独无法防御的同质化攻击（一类记录敏感值全同时，知道目标的准标识符即可推断其敏感值）。
+同样是经典方法的工程实现，不主张算法发明，也不等于 entropy/递归 l 多样性或 t 接近性。
+
 > 本仓库参加 2026 MoonBit 国产基础软件开源大赛·12 月黑客松。
 > 当前 AI 辅助技术核验资料见 [`项目申报书.md`](./项目申报书.md) 与 [`复审说明_第三轮_群体隐私分析.md`](./复审说明_第三轮_群体隐私分析.md)。十二月报名表明确要求申报书由选手本人撰写，一页以内 Markdown、至少三个完整预期场景；这些技术资料不能直接当作本人申报书提交。
 > `申报书.md`、第二轮复审说明、`项目申报书.pdf`、`_proposal.html` 是历史材料，未反映本轮调整，请勿提交旧版。
@@ -32,7 +37,7 @@ moon run examples/privacy_release
 失败结果不包含源表、单元格或部分 CSV，只提供固定状态码和总体计数；计数本身也可能敏感，不应直接公开审计结果。
 既有解析器是宽容解析器：新 API 接受**已解析表格**，不把 CSV 语法完整性当作已证明属性。
 `k` 只对声明字段及记录数成立；记录不一定代表独立个人。组合分析另行要求一人一行和完全一致的人群，拒绝重复主体或人群不一致。
-本轮不包含自动泛化、l 多样性、差分隐私、真实攻击者识别率或超过两份发布的组合检查。
+本轮新增 distinct l 多样性（见 `privacy_diversity.mbt`）；自动泛化、差分隐私、真实攻击者识别率、entropy/递归 l 多样性及超过两份发布的组合检查仍不包含。
 
 ## 模块一览
 
@@ -40,6 +45,7 @@ moon run examples/privacy_release
 |---|---|---|
 | 联合字段发布 | `privacy_release.mbt` | 声明 QI 与输出列，等价类计数、小类整组抑制、预算拒绝、仅成功返回 CSV |
 | 双发布组合分析 | `privacy_composition.mbt` | 本地稳定主体对齐，两份分组交集风险，仅输出总计数 |
+| l 多样性发布 | `privacy_diversity.mbt` | k 匿名分组 + 敏感列不同值数 ≥ l 检查，防同质化攻击，整类抑制与预算拒绝 |
 | CSV | `csv.mbt` | 宽容 CSV 编解码（引号转义、字段内换行），不作严格语法认证 |
 | 文本 | `text.mbt` | 去空白、按单/多字符分隔、多空白折叠、行切分 |
 | 校验 | `schema.mbt` | 行宽（列数不齐）+ 按列约束（必填 / 整数 / 任意），返回带行号的错误清单 |
@@ -91,6 +97,29 @@ let report = tokens.report_markdown()          // 只有前缀与去重数量，
 let json = tokens.to_json()
 let tokens2 = TokenMap::from_json(json)        // 从文件恢复映射
 ```
+
+### k 匿名 + l 多样性发布（防同质化攻击）
+
+```moonbit
+let table = parse_csv("age,disease\n20,flu\n20,flu\n20,flu\n20,flu\n30,cold\n30,flu")
+let plan = LDiversityPlan::new(
+  ["age"],            // 联合准标识符
+  ["age", "disease"], // 输出列
+  "disease",          // 敏感列（不必出现在输出里）
+  2,                  // k：每类至少 2 条记录
+  2,                  // l：每类至少 2 个不同的敏感取值
+  4,                  // 抑制预算
+)
+let outcome = plan.release(table)
+// age=20 一类有 4 条记录但敏感值全是 flu（distinct=1 < l=2）→ 整类抑制；
+// age=30 一类 {cold,flu} distinct=2 → 通过。预算 4 足够，发布成功。
+outcome.is_released()            // true
+outcome.non_diverse_groups()     // 1：因多样性不足被抑制的类数
+outcome.min_released_diversity() // 2：已发布类中最小的敏感取值数
+```
+
+`sensitive_column` 只用于类内多样性检查，**不必**出现在 `output_columns` 里；调用方自行决定输出哪些列。
+空白敏感值、缺失列、ragged 行与空数据集都会 fail-closed 阻止整次导出；`report()` 只含状态码与计数，不含任何原值或列名。
 
 ## 已知限制
 
@@ -166,7 +195,7 @@ moon run examples/privacy_release
 
 CI 已配置为在 wasm、wasm-gc 和 JS 分别执行无警告检查、测试、构建及两个示例（见 `.github/workflows/ci.yml`）。全仓旧源码现已按同一官方格式器整理，验收入口执行真正的 `moon fmt --check`，不再只检查新增文件。演示输出与预期逐行核对，不能仅凭进程退出成功就忽略演示中的失败提示。未推送前不将本地成功描述为远端 CI 通过。
 工具链已固定：发行版和核心库均为 `1.0.0-rc2+ca74ebe6d`，安装 Action 固定至 v1.27 对应提交，详见 `toolchain.lock.json`。所有验收模式会核对实际 moon/moonc/moonrun 版本，不一致即退出；升级须明确修改锁文件、CI 配置并重新验收。此前下载失败的原因是把构建工具 moon 的版本号当成发行版号，现已用编译器 moonc 的发行版号核实 Linux/Windows 工具链和核心库归档均可访问。
-本轮完整验收共 70 项测试，在 wasm、wasm-gc、JS 三个目标上分别全部通过。新参考计算覆盖 4,374 种单次发布输入与策略组合，原组合分析覆盖 256 对分组；这些是有限穷举验证，不代表对任意数据的形式化证明。提交准备状态见 [验收记录](./docs/pre-submit-status.md)。
+本轮完整验收共 82 项测试，在 wasm、wasm-gc、JS 三个目标上分别全部通过。新参考计算覆盖 4,374 种单次发布输入与策略组合，原组合分析覆盖 256 对分组，l 多样性 oracle 覆盖 256 张小型表；这些是有限穷举验证，不代表对任意数据的形式化证明。提交准备状态见 [验收记录](./docs/pre-submit-status.md)。
 全仓格式门禁现已纳入验收；历史模块仅采用官方格式/语法规范化，不把格式变化计为新增功能。JS 后端也纳入 CI 矩阵。
 
 ## 与 moon-csv-lite、NyaCSV 的关系
@@ -191,7 +220,9 @@ moonbit-hackathon/
 ├── moon.mod              # MoonBit 项目清单
 ├── privacy_release.mbt   # 联合 QI 分组、抑制与发布预算
 ├── privacy_composition.mbt # 两次发布分组交集分析
+├── privacy_diversity.mbt   # l 多样性发布：k 匿名 + 敏感列不同值数 ≥ l
 ├── privacy_release_test.mbt # 新增隐私功能测试
+├── privacy_diversity_test.mbt # l 多样性测试（含 256 表暴力 oracle）
 ├── privacy_release_properties_test.mbt # 独立逐人计数参考与快照边界测试
 ├── scripts/validate.mjs   # Windows/Linux 本地与 CI 共用验收入口
 ├── docs/                 # 接口边界与来源说明
