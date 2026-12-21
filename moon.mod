@@ -8,8 +8,8 @@ repository = "https://github.com/1715404020/moonbit-hackathon"
 
 license = "MIT"
 
-keywords = [ "csv", "data-cleaning", "masking", "privacy", "moonbit" ]
+keywords = [ "privacy", "k-anonymity", "l-diversity", "data-release", "moonbit" ]
 
 preferred_target = "wasm"
 
-description = "Tabular quasi-identifier group release checks and two-release linkage risk analysis, with CSV and masking utilities"
+description = "MoonBit tabular privacy release analysis: joint-QI k-anonymity, two-release linkage, distinct and entropy l-diversity"

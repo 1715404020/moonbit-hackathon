@@ -31,7 +31,7 @@ The baseline MoonBit files were subsequently normalized by the official formatte
 
 ## Comparison evidence
 
-Read-only comparison sources were `clhhhhhh/moon-csv-lite` and `ljlljl678/moonbit-deid`, particularly their quality gate, schema, release-manifest, metrics and structured-data modules. The exact inspected scope and links are recorded in the third-round technical review. This comparison supports a limited statement that the described joint-group/suppression/two-release workflow was not found in those inspected sources; it does not prove novelty across all MoonBit projects.
+Read-only comparison sources were `clhhhhhh/moon-csv-lite` and `ljlljl678/moonbit-deid`, particularly their quality gate, schema, release-manifest, metrics and structured-data modules. The exact inspected scope and links are preserved in the dated 2026-12-18 third-round review snapshot; that historical note predates the distinct and entropy l-diversity additions and is not the current feature catalog. This comparison supports a limited statement that the described joint-group/suppression/two-release workflow was not found in those inspected sources; it does not prove novelty across all MoonBit projects.
 
 Mooncakes searches performed on 2026-12-18 included `anonymity`, `privacy`, `kanon`, `k-anonymity` and `quasi-identifier`. Results included unrelated string matches and several adjacent privacy packages. `k-anonymity` returned no modules, which is only a keyword-search observation. In particular, `ppyq882/moon-privacy-budget` describes differential-privacy composition accounting; its description alone is insufficient to rule out every possible overlap. Search results are not a complete ecosystem audit.
 
