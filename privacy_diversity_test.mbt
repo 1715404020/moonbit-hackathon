@@ -111,6 +111,22 @@ test "l-diversity blocks a blank sensitive value" {
   assert_false(result.is_released())
   assert_eq(result.reason(), "blank_sensitive_value")
   assert_eq(result.csv(), None)
+
+  // Distinct Unicode whitespace values must not satisfy l by appearing different.
+  let unicode_blank = @moonbit-hackathon.parse_csv(
+    "q,s\na,\u{00A0}\na,\u{2003}",
+  )
+  let unicode_result = @moonbit-hackathon.LDiversityPlan::new(
+    ["q"],
+    ["q", "s"],
+    "s",
+    2,
+    2,
+    2,
+  ).release(unicode_blank)
+  assert_false(unicode_result.is_released())
+  assert_eq(unicode_result.reason(), "blank_sensitive_value")
+  assert_eq(unicode_result.csv(), None)
 }
 
 ///|

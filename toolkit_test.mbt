@@ -80,7 +80,16 @@ test "csv serialize quotes special characters" {
 test "text trim and normalize" {
   assert_eq(@moonbit-hackathon.text_trim("  hello  "), "hello")
   assert_eq(@moonbit-hackathon.text_normalize_space("a   b\t c"), "a b c")
-  assert_true(@moonbit-hackathon.text_is_blank(" \t\n"))
+  assert_true(@moonbit-hackathon.text_is_blank(" \t\r\n"))
+  for
+    blank in [
+      "\u{000B}", "\u{000C}", "\u{0085}", "\u{00A0}", "\u{1680}", "\u{2000}", "\u{2001}",
+      "\u{2002}", "\u{2003}", "\u{2004}", "\u{2005}", "\u{2006}", "\u{2007}", "\u{2008}",
+      "\u{2009}", "\u{200A}", "\u{2028}", "\u{2029}", "\u{202F}", "\u{205F}", "\u{3000}",
+    ] {
+    assert_true(@moonbit-hackathon.text_is_blank(blank))
+  }
+  assert_false(@moonbit-hackathon.text_is_blank("x\u{00A0}"))
   assert_eq(@moonbit-hackathon.text_char_count("MoonBit"), 7)
 }
 

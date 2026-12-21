@@ -6,6 +6,36 @@ fn is_space_char(c : Char) -> Bool {
 }
 
 ///|
+/// Unicode White_Space property, kept separate from ASCII text normalization.
+fn is_unicode_whitespace_char(c : Char) -> Bool {
+  c == '\t' ||
+  c == '\n' ||
+  c == '\u{000B}' ||
+  c == '\u{000C}' ||
+  c == '\r' ||
+  c == ' ' ||
+  c == '\u{0085}' ||
+  c == '\u{00A0}' ||
+  c == '\u{1680}' ||
+  c == '\u{2000}' ||
+  c == '\u{2001}' ||
+  c == '\u{2002}' ||
+  c == '\u{2003}' ||
+  c == '\u{2004}' ||
+  c == '\u{2005}' ||
+  c == '\u{2006}' ||
+  c == '\u{2007}' ||
+  c == '\u{2008}' ||
+  c == '\u{2009}' ||
+  c == '\u{200A}' ||
+  c == '\u{2028}' ||
+  c == '\u{2029}' ||
+  c == '\u{202F}' ||
+  c == '\u{205F}' ||
+  c == '\u{3000}'
+}
+
+///|
 /// Trim ASCII whitespace from both ends.
 pub fn text_trim(s : String) -> String {
   let chars = s.to_array()
@@ -90,7 +120,7 @@ pub fn text_split_lines(s : String) -> Array[String] {
 }
 
 ///|
-/// Collapse runs of whitespace into one space and trim the ends.
+/// Collapse runs of ASCII whitespace into one space and trim the ends.
 pub fn text_normalize_space(s : String) -> String {
   let out : Array[Char] = []
   let mut pending_space = false
@@ -109,9 +139,14 @@ pub fn text_normalize_space(s : String) -> String {
 }
 
 ///|
-/// True when the string is empty or contains only whitespace.
+/// True when the string is empty or contains only Unicode White_Space chars.
 pub fn text_is_blank(s : String) -> Bool {
-  text_trim(s).length() == 0
+  for c in s.to_array() {
+    if !is_unicode_whitespace_char(c) {
+      return false
+    }
+  }
+  true
 }
 
 ///|
@@ -133,7 +168,7 @@ pub fn text_filter(s : String, keep : (Char) -> Bool) -> String {
 }
 
 ///|
-/// Remove all whitespace characters.
+/// Remove all ASCII whitespace characters.
 pub fn text_strip_space(s : String) -> String {
   text_filter(s, fn(c) { !is_space_char(c) })
 }

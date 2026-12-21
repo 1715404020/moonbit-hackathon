@@ -84,8 +84,15 @@ fn big_pow(base : BigInt, exp : Int32) -> BigInt {
 /// its frequency within one quasi-identifier class.
 fn class_has_entropy_diversity(counts : Map[String, Int32], l : Int32) -> Bool {
   let mut n = 0
+  let mut distinct = 0
   for _, c in counts {
     n = n + c
+    distinct = distinct + 1
+  }
+  // Entropy is at most log2(distinct); reject impossible levels before
+  // constructing large BigInt powers.
+  if distinct < l {
+    return false
   }
   let lhs = big_pow(BigInt::from_int(n), n)
   let mut rhs = big_pow(BigInt::from_int(l), n)

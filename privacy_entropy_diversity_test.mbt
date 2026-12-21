@@ -123,7 +123,7 @@ test "entropy l-diversity passes the non-power-of-two l=3 equality boundary" {
 }
 
 ///|
-test "entropy l-diversity rejects a skewed multi-value class below l=3" {
+test "entropy l-diversity rejects distributions below the l=3 threshold" {
   // The 2:1:1 distribution has 1.5 bits, below log2(3) (~1.585); exactly,
   // 4^4=256 is smaller than 3^4 * 2^2 = 324.
   let table = @moonbit-hackathon.parse_csv("q,s\na,x\na,x\na,y\na,z")
@@ -140,6 +140,21 @@ test "entropy l-diversity rejects a skewed multi-value class below l=3" {
   assert_eq(result.non_diverse_groups(), 1)
   assert_eq(result.suppressed_rows(), 4)
   assert_eq(result.csv(), None)
+
+  // Even a balanced two-value class has at most log2(2) bits, below log2(3).
+  let binary = @moonbit-hackathon.parse_csv("q,s\na,x\na,x\na,y\na,y")
+  let binary_result = @moonbit-hackathon.EntropyLDiversityPlan::new(
+    ["q"],
+    ["q", "s"],
+    "s",
+    2,
+    3,
+    4,
+  ).release(binary)
+  assert_false(binary_result.is_released())
+  assert_eq(binary_result.reason(), "no_rows_remaining")
+  assert_eq(binary_result.non_diverse_groups(), 1)
+  assert_eq(binary_result.csv(), None)
 }
 
 ///|
@@ -226,6 +241,20 @@ test "entropy l-diversity blocks blank sensitive values and missing columns" {
   ).release(@moonbit-hackathon.parse_csv("q,s\na,x\na,"))
   assert_eq(blank.reason(), "blank_sensitive_value")
   assert_eq(blank.csv(), None)
+  // Two distinct Unicode whitespace code points cannot masquerade as diversity.
+  let unicode_blank = @moonbit-hackathon.parse_csv(
+    "q,s\na,\u{00A0}\na,\u{2003}",
+  )
+  let unicode_result = @moonbit-hackathon.EntropyLDiversityPlan::new(
+    ["q"],
+    ["q", "s"],
+    "s",
+    2,
+    2,
+    2,
+  ).release(unicode_blank)
+  assert_eq(unicode_result.reason(), "blank_sensitive_value")
+  assert_eq(unicode_result.csv(), None)
   let missing = @moonbit-hackathon.EntropyLDiversityPlan::new(
     ["q"],
     ["q", "other"],
