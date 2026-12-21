@@ -2,8 +2,8 @@
 
 [![CI](https://github.com/1715404020/moonbit-hackathon/actions/workflows/ci.yml/badge.svg)](https://github.com/1715404020/moonbit-hackathon/actions/workflows/ci.yml)
 
-MBT DataKit 是一个纯 MoonBit 实现的数据处理基础库，面向「读取 → 清洗 → 校验 → 脱敏 → 输出」链路。
-所有函数不依赖外部运行时，可编译为 wasm / wasm-gc，适合浏览器、CLI 与边缘环境复用。
+MBT DataKit 是一个纯 MoonBit 实现的表格隐私发布分析库，核心提供联合准标识符 k 匿名发布检查、双发布交集风险分析，以及 distinct / entropy l 多样性发布；同时保留 CSV、校验、脱敏和统计等表格基础模块。
+项目可编译为 wasm / wasm-gc / JS，适合浏览器、CLI 与边缘环境复用。
 
 **2026-12-18 重审调整：此前把脱敏层当主要增量的论证不成立。**
 组委会指出 CSV 能力与 `moon-csv-lite`、脱敏校验/审计/可逆映射与 `moonbit-deid` 重合，本项目接受这一功能重合判断。
@@ -27,8 +27,8 @@ MoonBit 的 `Double` 不提供对数、本库又坚持零依赖，故熵检查�
 同为经典方法的工程实现（Machanavajjhala et al. 2007），不主张算法发明，也不蕴含 t 接近性或任何法律标准。
 
 > 本仓库参加 2026 MoonBit 国产基础软件开源大赛·12 月黑客松。
-> 当前 AI 辅助技术核验资料见 [`项目申报书.md`](./项目申报书.md) 与 [`复审说明_第三轮_群体隐私分析.md`](./复审说明_第三轮_群体隐私分析.md)。十二月报名表明确要求申报书由选手本人撰写，一页以内 Markdown、至少三个完整预期场景；这些技术资料不能直接当作本人申报书提交。
-> `申报书.md`、第二轮复审说明、`项目申报书.pdf`、`_proposal.html` 是历史材料，未反映本轮调整，请勿提交旧版。
+> 当前 API 边界、实现来源和本地验收状态见 [`接口说明`](./docs/privacy-analysis.md)、[`来源记录`](./docs/provenance.md) 与 [`验收记录`](./docs/pre-submit-status.md)。十二月报名表要求申报书由选手本人撰写，一页以内 Markdown、至少三个完整预期场景；仓库中的技术资料不能代替本人申报书。
+> `项目申报书.md` 与 `复审说明_第三轮_群体隐私分析.md` 是 2026-12-18 的 AI 辅助技术历史快照，早于 distinct / entropy l 多样性实现；`申报书.md`、第二轮复审说明、`项目申报书.pdf`、`_proposal.html` 也未反映当前完整范围。它们不应作为当前验收说明或本人申报书提交。
 
 ## 新主线：一个可复现的反例
 
