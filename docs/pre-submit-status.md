@@ -6,7 +6,7 @@
 
 **2026-12-21 更新：** 组委会通知项目已通过报名初审；通知同时说明最终验收仍会评估项目完成度、代码质量、开源合规性与 MoonBit 生态相关性。按[十二月赛官方规则](https://moonbitlang.github.io/Hackathon2026/events/2026-12/)，初审通过对应价值 300 元的 MoonBit365 Token 启动支持；**500 元是现金完成支持，须开发完成并通过本期项目验收后发放**，不是初审通过即发。参赛者已确认完成 MoonBit365 账号相关操作；赛事交流群昵称仍应保持为报名 GitHub ID，以免影响奖金发放。当前本地 `node scripts/validate.mjs` 已再次在 wasm、wasm-gc、JS 三个目标通过；本次不更改代码。
 
-**2026-12-21 更新：** 参赛者转述赛事群通知，统一验收预计在下月初（2027 年 1 月初）进行；具体日期、时间和验收提交方式仍以组委会通知为准。提交 `064c397` 的 [GitHub Actions run #58](https://github.com/1715404020/moonbit-hackathon/actions/runs/50768521465) 三目标全部成功。随后根据只读复核补入 3 项 entropy 边界测试；本地完整验收现为 wasm、wasm-gc、JS 各 99/99，新增测试的远端 CI 待本次推送后核验。
+**2026-12-21 更新：** 参赛者转述赛事群通知，统一验收预计在下月初（2027 年 1 月初）进行；具体日期、时间和验收提交方式仍以组委会通知为准。提交 `064c397` 的 [GitHub Actions run #58](https://github.com/1715404020/moonbit-hackathon/actions/runs/50768521465) 三目标全部成功。根据只读复核补入 3 项 entropy 边界测试；提交 `5a1cfc1` 的 [run #59](https://github.com/1715404020/moonbit-hackathon/actions/runs/50770350119) 三目标也全部成功，当前测试为 wasm、wasm-gc、JS 各 99/99。
 
 **2026-12-21 CI 修正记录：** commit `54c4fb6` 的 run #56 在全仓格式步骤失败，原因是 `moon.mod` 中新增的关键词数组没有按官方格式拆行，三个目标在测试前都停止。已改正该元数据格式；随后本地完整验收通过格式、检查、构建和演示，新增边界测试前的 96 项均通过。修正提交 `164ed0f` 的 [run #57](https://github.com/1715404020/moonbit-hackathon/actions/runs/50768147794) 三个目标均成功。
 
@@ -44,9 +44,9 @@ node scripts/validate.mjs --target wasm --demo-only
 | --- | --- |
 | 全仓源码格式 | 通过官方 `moon fmt --check` |
 | 工具链漂移 | CI 固定二进制/核心库/安装 Action 版本，本地入口校验版本 |
-| wasm 检查、测试、构建 | 本地通过；99/99 测试，新增 3 项 entropy 边界测试的远端 CI 待核验 |
-| wasm-gc 检查、测试、构建 | 本地通过；99/99 测试，新增 3 项 entropy 边界测试的远端 CI 待核验 |
-| JS 检查、测试、构建 | 本地通过；99/99 测试，新增 3 项 entropy 边界测试的远端 CI 待核验 |
+| wasm 检查、测试、构建 | 通过；99/99 测试（本地及 run #59） |
+| wasm-gc 检查、测试、构建 | 通过；99/99 测试（本地及 run #59） |
+| JS 检查、测试、构建 | 通过；99/99 测试（本地及 run #59） |
 | Linux x86-64 native（Colab CPU，GCC 13.3.0） | 同一锁定版 MoonBit；无警告检查、构建、70/70 测试、两个示例均通过（l 多样性新增后未重跑 native）；核对了隐私演示的三个关键状态 |
 | 三后端旧示例 | 退出成功；原示例逻辑另有基线测试 |
 | 三后端新示例 | 与预期输出一致，非仅验证退出成功（`privacy_release` 与 `entropy_diversity` 均逐行比对） |
