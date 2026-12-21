@@ -8,7 +8,7 @@
 
 **2026-12-21 更新：** 参赛者转述赛事群通知，统一验收预计在下月初（2027 年 1 月初）进行；具体日期、时间和验收提交方式仍以组委会通知为准。[GitHub Actions run #55](https://github.com/1715404020/moonbit-hackathon/actions/runs/50764631450) 的 wasm、wasm-gc、JS 三个任务全部成功；近期代码与 96 项测试未变。
 
-**2026-12-21 CI 修正记录：** commit `54c4fb6` 的 run #56 在全仓格式步骤失败，原因是 `moon.mod` 中新增的关键词数组没有按官方格式拆行，三个目标在测试前都停止。已改正该元数据格式；随后本地完整 `node scripts/validate.mjs` 通过格式检查，wasm、wasm-gc、JS 各 96/96 测试，并通过构建和三个演示。修正版本的远端 CI 结果待本次推送后核验。
+**2026-12-21 CI 修正记录：** commit `54c4fb6` 的 run #56 在全仓格式步骤失败，原因是 `moon.mod` 中新增的关键词数组没有按官方格式拆行，三个目标在测试前都停止。已改正该元数据格式；本地完整 `node scripts/validate.mjs` 通过格式检查，wasm、wasm-gc、JS 各 96/96 测试，并通过构建和三个演示。修正提交 `164ed0f` 的 [run #57](https://github.com/1715404020/moonbit-hackathon/actions/runs/50768147794) 三个目标均成功。
 
 ## 这轮真正修复的问题
 
