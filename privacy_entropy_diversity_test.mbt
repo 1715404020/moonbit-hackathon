@@ -105,6 +105,68 @@ test "entropy l-diversity passes the exact boundary when entropy equals log2 l" 
 }
 
 ///|
+test "entropy l-diversity passes the non-power-of-two l=3 equality boundary" {
+  // Three equally likely values have entropy exactly log2(3), so this is an
+  // equality case for a threshold that is not an integer number of bits.
+  let table = @moonbit-hackathon.parse_csv("q,s\na,x\na,y\na,z")
+  let result = @moonbit-hackathon.EntropyLDiversityPlan::new(
+    ["q"],
+    ["q", "s"],
+    "s",
+    2,
+    3,
+    3,
+  ).release(table)
+  assert_true(result.is_released())
+  assert_eq(result.released_rows(), 3)
+  assert_eq(result.min_released_diversity(), 3)
+}
+
+///|
+test "entropy l-diversity rejects a skewed multi-value class below l=3" {
+  // The 2:1:1 distribution has 1.5 bits, below log2(3) (~1.585); exactly,
+  // 4^4=256 is smaller than 3^4 * 2^2 = 324.
+  let table = @moonbit-hackathon.parse_csv("q,s\na,x\na,x\na,y\na,z")
+  let result = @moonbit-hackathon.EntropyLDiversityPlan::new(
+    ["q"],
+    ["q", "s"],
+    "s",
+    2,
+    3,
+    4,
+  ).release(table)
+  assert_false(result.is_released())
+  assert_eq(result.reason(), "no_rows_remaining")
+  assert_eq(result.non_diverse_groups(), 1)
+  assert_eq(result.suppressed_rows(), 4)
+  assert_eq(result.csv(), None)
+}
+
+///|
+test "entropy l-diversity keeps a larger balanced BigInt boundary exact" {
+  // Sixteen occurrences of each value give exactly one bit of entropy at n=32.
+  let mut csv = "q,s"
+  for _ in 0..<16 {
+    csv = csv + "\na,x"
+  }
+  for _ in 0..<16 {
+    csv = csv + "\na,y"
+  }
+  let result = @moonbit-hackathon.EntropyLDiversityPlan::new(
+    ["q"],
+    ["q", "s"],
+    "s",
+    2,
+    2,
+    32,
+  ).release(@moonbit-hackathon.parse_csv(csv))
+  assert_true(result.is_released())
+  assert_eq(result.released_rows(), 32)
+  assert_eq(result.min_released_group(), 32)
+  assert_eq(result.min_released_diversity(), 2)
+}
+
+///|
 test "entropy l-diversity suppression budget blocks the whole export" {
   // Group a is balanced (passes); group b is homogeneous (fails l=2). Budget 0
   // refuses the export; budget 4 releases only group a.

@@ -28,7 +28,7 @@ MoonBit 的 `Double` 不提供对数、本库又坚持零依赖，故熵检查�
 
 > 本仓库参加 2026 MoonBit 国产基础软件开源大赛·12 月黑客松。
 > 当前 API 边界、实现来源和本地验收状态见 [`接口说明`](./docs/privacy-analysis.md)、[`来源记录`](./docs/provenance.md) 与 [`验收记录`](./docs/pre-submit-status.md)。十二月报名表要求申报书由选手本人撰写，一页以内 Markdown、至少三个完整预期场景；仓库中的技术资料不能代替本人申报书。
-> 已提交的本人申报书 [`moonbit-hackathon-项目申报书.md`](./moonbit-hackathon-项目申报书.md) 是 2026-12-18 的报名时点快照，记录当时的 k 匿名/双发布主线与 70 项测试；后续增加的 distinct / entropy l 多样性与 96 项测试，以本 README 和当前验收记录为准。保留原申报稿，不将其改写成新的本人材料。
+> 已提交的本人申报书 [`moonbit-hackathon-项目申报书.md`](./moonbit-hackathon-项目申报书.md) 是 2026-12-18 的报名时点快照，记录当时的 k 匿名/双发布主线与 70 项测试；后续增加的 distinct / entropy l 多样性与 99 项测试，以本 README 和当前验收记录为准。保留原申报稿，不将其改写成新的本人材料。
 > `项目申报书.md` 与 `复审说明_第三轮_群体隐私分析.md` 是 2026-12-18 的 AI 辅助技术历史快照，早于 distinct / entropy l 多样性实现；`申报书.md`、第二轮复审说明、`项目申报书.pdf`、`_proposal.html` 也未反映当前完整范围。它们不应作为当前验收说明或本人申报书提交。
 
 ## 新主线：一个可复现的反例
@@ -226,7 +226,7 @@ moon run examples/privacy_release
 
 CI 已配置为在 wasm、wasm-gc 和 JS 分别执行无警告检查、测试、构建及三个示例（masking、privacy_release、entropy_diversity，见 `.github/workflows/ci.yml`）。全仓旧源码现已按同一官方格式器整理，验收入口执行真正的 `moon fmt --check`，不再只检查新增文件。演示输出与预期逐行核对，不能仅凭进程退出成功就忽略演示中的失败提示。未推送前不将本地成功描述为远端 CI 通过。
 工具链已固定：发行版和核心库均为 `1.0.0-rc2+ca74ebe6d`，安装 Action 固定至 v1.27 对应提交，详见 `toolchain.lock.json`。所有验收模式会核对实际 moon/moonc/moonrun 版本，不一致即退出；升级须明确修改锁文件、CI 配置并重新验收。此前下载失败的原因是把构建工具 moon 的版本号当成发行版号，现已用编译器 moonc 的发行版号核实 Linux/Windows 工具链和核心库归档均可访问。
-本轮完整验收共 96 项测试，在 wasm、wasm-gc、JS 三个目标上分别全部通过。新参考计算覆盖 4,374 种单次发布输入与策略组合，原组合分析覆盖 256 对分组，distinct l 多样性与 entropy l 多样性的 oracle 各覆盖 256 张小型表；这些是有限穷举验证，不代表对任意数据的形式化证明。提交准备状态见 [验收记录](./docs/pre-submit-status.md)。
+本轮完整验收共 99 项测试，在 wasm、wasm-gc、JS 三个目标上分别全部通过。新参考计算覆盖 4,374 种单次发布输入与策略组合，原组合分析覆盖 256 对分组，distinct l 多样性与 entropy l 多样性的 oracle 各覆盖 256 张小型表；entropy 另覆盖 l=3 的精确边界、2:1:1 偏斜分布和 32 行均衡类。以上是有限穷举与针对性边界测试，不代表对任意数据的形式化证明。提交准备状态见 [验收记录](./docs/pre-submit-status.md)。
 全仓格式门禁现已纳入验收；历史模块仅采用官方格式/语法规范化，不把格式变化计为新增功能。JS 后端也纳入 CI 矩阵。
 
 ## 与 moon-csv-lite、NyaCSV 的关系
