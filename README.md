@@ -28,7 +28,7 @@ MoonBit 的 `Double` 不提供对数、本库又坚持零依赖，故熵检查�
 
 > 本仓库参加 2026 MoonBit 国产基础软件开源大赛·12 月黑客松。
 > 当前 API 边界、实现来源和本地验收状态见 [`接口说明`](./docs/privacy-analysis.md)、[`来源记录`](./docs/provenance.md) 与 [`验收记录`](./docs/pre-submit-status.md)。十二月报名表要求申报书由选手本人撰写，一页以内 Markdown、至少三个完整预期场景；仓库中的技术资料不能代替本人申报书。
-> 已提交的本人申报书 [`moonbit-hackathon-项目申报书.md`](./moonbit-hackathon-项目申报书.md) 是 2026-12-18 的报名时点快照，记录当时的 k 匿名/双发布主线与 70 项测试；后续增加的 distinct / entropy l 多样性与 99 项测试，以本 README 和当前验收记录为准。保留原申报稿，不将其改写成新的本人材料。
+> 已提交的本人申报书 [`moonbit-hackathon-项目申报书.md`](./moonbit-hackathon-项目申报书.md) 是 2026-12-18 的报名时点快照，记录当时的 k 匿名/双发布主线与 70 项测试；后续增加 distinct / entropy l 多样性后，最近一次完整 CI 验证的公开提交 `01b0604` 包含 99 项测试。当前工作区另有 6 项新测试（CSV 空字段、映射唯一性、令牌冲突、JSON 控制字符与重复表头）；最新本地完整验收已在三个目标各通过 105/105，但尚未提交推送，不属于公开 CI 证据。保留原申报稿，不将其改写成新的本人材料。
 > `项目申报书.md` 与 `复审说明_第三轮_群体隐私分析.md` 是 2026-12-18 的 AI 辅助技术历史快照，早于 distinct / entropy l 多样性实现；`申报书.md`、第二轮复审说明、`项目申报书.pdf`、`_proposal.html` 也未反映当前完整范围。它们不应作为当前验收说明或本人申报书提交。
 
 ## 新主线：一个可复现的反例
@@ -55,7 +55,7 @@ moon run examples/privacy_release
 | 双发布组合分析 | `privacy_composition.mbt` | 本地稳定主体对齐，两份分组交集风险，仅输出总计数 |
 | l 多样性发布 | `privacy_diversity.mbt` | k 匿名分组 + 敏感列不同值数 ≥ l 检查，防同质化攻击，整类抑制与预算拒绝 |
 | entropy l 多样性发布 | `privacy_entropy_diversity.mbt` | k 匿名分组 + 敏感列香农熵 ≥ log₂l 检查（精确整数判据 nⁿ ≥ lⁿ·Πnᵢⁿⁱ，BigInt 计算），防 dominance 攻击，整类抑制与预算拒绝 |
-| CSV | `csv.mbt` | 宽容 CSV 编解码（引号转义、字段内换行），不作严格语法认证 |
+| CSV | `csv.mbt` | 宽容 CSV 编解码（保留空字段、引号转义、字段内换行），不作严格语法认证 |
 | 文本 | `text.mbt` | 去空白、按单/多字符分隔、多空白折叠、行切分 |
 | 校验 | `schema.mbt` | 行宽（列数不齐）+ 按列约束（必填 / 整数 / 任意），返回带行号的错误清单 |
 | 脱敏器 | `mask.mbt` | 手机号 / 身份证号 / 邮箱 / 姓名 / 银行卡 / IPv4 / 护照号 / 车牌 / 地址掩码 |
@@ -87,25 +87,31 @@ let policy = MaskPolicy::new([
 
 let outcome = policy.apply(table)
   let masked_table = outcome.table()          // 输出表；strict 模式的无效值保持原值
-let clean = outcome.is_clean()              // false：存在格式不符或缺失的列
-let report = outcome.report_markdown()      // 审计表：masked / blank / invalid / missing
+let clean = outcome.is_clean()              // false：存在格式不符、缺失列或重复目标表头
+let report = outcome.report_markdown()      // 审计表：masked / blank / invalid / missing / duplicate columns
 ```
 
-`strict` 模式下，**校验器判定不符的单元格保持原值不动**并计入 `invalid`，所以此结果不能未经检查就当作已脱敏数据交付；调用方应检查 `clean` 并拒绝不合格结果。
+`strict` 模式下，**校验器判定不符的单元格保持原值不动**并计入 `invalid`；某条策略的目标列重名时，该规则不处理这些列并在审计结果中标为 duplicate columns，其他唯一目标列仍可按规则处理。因此此结果不能未经检查就当作已脱敏数据交付；调用方应检查 `clean` 并拒绝不合格结果。
 默认的 lenient 模式仍会掩码，但同样记录不符数量。两种模式下审计报告都只含计数，不出现任何原值。
 
 ### 可逆脱敏（需要分组或对账时）
 
 ```moonbit
 let tokens = TokenMap::from_column("PHONE", table, "phone")
-let tokenized = tokens.apply(table, "phone")   // 13812345678 -> PHONE-1
-// 同一个号码在所有行都是 PHONE-1，所以 GROUP BY 仍然成立
-let restored = tokens.restore(tokenized, "phone")  // 还原
+match tokens.apply(table, "phone") {
+  Some(tokenized) => {
+    // 13812345678 -> PHONE-1；同一个号码仍可 GROUP BY
+    let restored = tokens.restore(tokenized, "phone")
+  }
+  None => ()  // 令牌冲突或目标表头重复时，拒绝继续
+}
 let report = tokens.report_markdown()          // 只有前缀与去重数量，无原值
 // 需要跨批次对账时，可以把映射落成 JSON 文件随行带走（含原值，按敏感数据保管）
 let json = tokens.to_json()
 let tokens2 = TokenMap::from_json(json)        // 从文件恢复映射
 ```
+
+空白值和不冲突的未知值保持原样；缺少目标列时返回未变的表格。若未知值刚好等于已分配令牌，或目标表头重名，`apply` 返回 `None`，防止后续恢复时把未知原值改成映射中的另一项。
 
 ### k 匿名 + l 多样性发布（防同质化攻击）
 
@@ -226,7 +232,7 @@ moon run examples/privacy_release
 
 CI 已配置为在 wasm、wasm-gc 和 JS 分别执行无警告检查、测试、构建及三个示例（masking、privacy_release、entropy_diversity，见 `.github/workflows/ci.yml`）。全仓旧源码现已按同一官方格式器整理，验收入口执行真正的 `moon fmt --check`，不再只检查新增文件。演示输出与预期逐行核对，不能仅凭进程退出成功就忽略演示中的失败提示。未推送前不将本地成功描述为远端 CI 通过。
 工具链已固定：发行版和核心库均为 `1.0.0-rc2+ca74ebe6d`，安装 Action 固定至 v1.27 对应提交，详见 `toolchain.lock.json`。所有验收模式会核对实际 moon/moonc/moonrun 版本，不一致即退出；升级须明确修改锁文件、CI 配置并重新验收。此前下载失败的原因是把构建工具 moon 的版本号当成发行版号，现已用编译器 moonc 的发行版号核实 Linux/Windows 工具链和核心库归档均可访问。
-本轮完整验收共 99 项测试，在 wasm、wasm-gc、JS 三个目标上分别全部通过。新参考计算覆盖 4,374 种单次发布输入与策略组合，原组合分析覆盖 256 对分组，distinct l 多样性与 entropy l 多样性的 oracle 各覆盖 256 张小型表；entropy 另覆盖 l=3 的精确边界、l=3 下两种取值的失败边界、2:1:1 偏斜分布、Unicode 空白敏感值和 32 行均衡类。以上是有限穷举与针对性边界测试，不代表对任意数据的形式化证明。提交准备状态见 [验收记录](./docs/pre-submit-status.md)。
+最近一次公开 CI 验证（提交 `01b0604` / run #64；代码测试自 `346699b` / run #62 后未变）共 99 项测试，在 wasm、wasm-gc、JS 三个目标上分别全部通过。当前工作区另有 6 项测试；完整本地验收已在三个目标各通过 105/105，尚未提交推送，不属于该远端验证结果。公开快照中的参考计算覆盖 4,374 种单次发布输入与策略组合，原组合分析覆盖 256 对分组，distinct l 多样性与 entropy l 多样性的 oracle 各覆盖 256 张小型表；entropy 另覆盖 l=3 的精确边界、l=3 下两种取值的失败边界、2:1:1 偏斜分布、Unicode 空白敏感值和 32 行均衡类。以上是有限穷举与针对性边界测试，不代表对任意数据的形式化证明。提交准备状态见 [验收记录](./docs/pre-submit-status.md)。
 全仓格式门禁现已纳入验收；历史模块仅采用官方格式/语法规范化，不把格式变化计为新增功能。JS 后端也纳入 CI 矩阵。
 
 ## 与 moon-csv-lite、NyaCSV 的关系

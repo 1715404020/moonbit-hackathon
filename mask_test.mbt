@@ -221,3 +221,22 @@ test "policy can use the checksum validators" {
   assert_eq(outcome.audit()[1].invalid(), 1)
   assert_eq(outcome.is_clean(), false)
 }
+
+///|
+test "policy reports duplicate target headers and masks neither copy" {
+  let rule = @moonbit-hackathon.MaskRule::new(
+    "phone",
+    "mobile",
+    fn(s) { @moonbit-hackathon.is_cn_mobile(s) },
+    fn(s) { @moonbit-hackathon.mask_phone(s) },
+  )
+  let table = @moonbit-hackathon.parse_csv(
+    "phone,phone\n13812345678,13900001111",
+  )
+  let outcome = @moonbit-hackathon.MaskPolicy::new([rule]).apply(table)
+  assert_eq(outcome.table().get(0, 0), Some("13812345678"))
+  assert_eq(outcome.table().get(0, 1), Some("13900001111"))
+  assert_true(outcome.audit()[0].ambiguous())
+  assert_false(outcome.is_clean())
+  assert_true(outcome.report_markdown().contains("duplicate columns"))
+}

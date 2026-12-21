@@ -64,11 +64,15 @@ pub fn demo_masking_report() -> String {
 
   out = out + "\n# 4. 令牌化（可逆，同值同令牌）\n\n"
   let tokens = TokenMap::from_column("PHONE", table, "手机号")
-  let tokenized = tokens.apply(table, "手机号")
-  out = out + serialize_csv(tokenized) + "\n"
-  out = out + tokens.report_markdown() + "\n"
-
-  out = out + "# 5. 还原\n\n"
-  out = out + serialize_csv(tokens.restore(tokenized, "手机号")) + "\n"
+  match tokens.apply(table, "手机号") {
+    Some(tokenized) => {
+      out = out + serialize_csv(tokenized) + "\n"
+      out = out + tokens.report_markdown() + "\n"
+      out = out + "# 5. 还原\n\n"
+      out = out + serialize_csv(tokens.restore(tokenized, "手机号")) + "\n"
+    }
+    None =>
+      out = out + "令牌化失败：目标列重复或值与令牌冲突。\n"
+  }
   out
 }

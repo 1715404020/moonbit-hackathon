@@ -126,7 +126,12 @@ pub fn parse_csv(text : String) -> CsvTable {
     field_start = false
     i = i + 1
   }
-  if cur.length() > 0 || buf.length() > 0 {
+  // A closed empty quoted field still starts a record even though it adds no
+  // characters to `buf` and no completed fields to `cur`. A trailing delimiter
+  // outside quotes also completes an empty field. If a quote is still open at
+  // EOF, discard that incomplete final record instead of treating prior fields
+  // as proof that the row was complete.
+  if !in_quotes && (cur.length() > 0 || buf.length() > 0 || !field_start) {
     push_csv_field(cur, buf)
     push_csv_row(rows, cur)
   }
@@ -147,9 +152,12 @@ pub fn parse_csv(text : String) -> CsvTable {
 }
 
 ///|
-/// Wrap a field in quotes when it contains a delimiter, quote or newline.
+/// Wrap an empty field or one containing a delimiter, quote or newline.
 fn quote_csv_field(field : String) -> String {
-  let needs_quote = field.contains(",") ||
+  // Quote empty fields so a one-column empty record remains distinguishable
+  // from a trailing record separator and survives parse/serialize round trips.
+  let needs_quote = field.length() == 0 ||
+    field.contains(",") ||
     field.contains("\"") ||
     field.contains("\n") ||
     field.contains("\r")

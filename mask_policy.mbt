@@ -108,6 +108,7 @@ pub struct ColumnMaskAudit {
   blank : Int32
   invalid : Int32
   missing : Bool
+  ambiguous : Bool
 }
 
 ///|
@@ -142,6 +143,12 @@ pub fn ColumnMaskAudit::missing(self : ColumnMaskAudit) -> Bool {
 }
 
 ///|
+/// True when more than one header has the rule's target name.
+pub fn ColumnMaskAudit::ambiguous(self : ColumnMaskAudit) -> Bool {
+  self.ambiguous
+}
+
+///|
 /// The masked table plus the audit trail.
 pub struct MaskOutcome {
   table : CsvTable
@@ -161,10 +168,10 @@ pub fn MaskOutcome::audit(self : MaskOutcome) -> Array[ColumnMaskAudit] {
 }
 
 ///|
-/// True when no rule reported an invalid or missing column.
+/// True when every rule has a unique target column and no values were invalid.
 pub fn MaskOutcome::is_clean(self : MaskOutcome) -> Bool {
   for line in self.audit {
-    if line.invalid > 0 || line.missing {
+    if line.invalid > 0 || line.missing || line.ambiguous {
       return false
     }
   }
@@ -215,8 +222,16 @@ pub fn MaskPolicy::apply(self : MaskPolicy, table : CsvTable) -> MaskOutcome {
   }
   let audit : Array[ColumnMaskAudit] = []
   for rule in self.rules {
-    match headers.search(rule.column) {
-      None =>
+    let mut header_count = 0
+    let mut header_index = 0
+    for i in 0..<headers.length() {
+      if headers[i] == rule.column {
+        header_count = header_count + 1
+        header_index = i
+      }
+    }
+    match header_count {
+      0 =>
         audit.push({
           column: rule.column,
           label: rule.label,
@@ -224,8 +239,10 @@ pub fn MaskPolicy::apply(self : MaskPolicy, table : CsvTable) -> MaskOutcome {
           blank: 0,
           invalid: 0,
           missing: true,
+          ambiguous: false,
         })
-      Some(j) => {
+      1 => {
+        let j = header_index
         let mut masked = 0
         let mut blank = 0
         let mut invalid = 0
@@ -258,8 +275,19 @@ pub fn MaskPolicy::apply(self : MaskPolicy, table : CsvTable) -> MaskOutcome {
           blank,
           invalid,
           missing: false,
+          ambiguous: false,
         })
       }
+      _ =>
+        audit.push({
+          column: rule.column,
+          label: rule.label,
+          masked: 0,
+          blank: 0,
+          invalid: 0,
+          missing: false,
+          ambiguous: true,
+        })
     }
   }
   { table: { headers, rows: new_rows, }, audit, }
@@ -275,6 +303,8 @@ pub fn MaskOutcome::report_markdown(self : MaskOutcome) -> String {
   for line in self.audit {
     let status = if line.missing {
       "column missing"
+    } else if line.ambiguous {
+      "duplicate columns"
     } else if line.invalid > 0 {
       "invalid values"
     } else {

@@ -21,6 +21,35 @@ test "csv quoted field with comma and escaped quotes" {
 }
 
 ///|
+test "csv quoted empty single-column record round trips" {
+  let table = @moonbit-hackathon.parse_csv("value\n\"\"")
+  assert_eq(table.row_count(), 1)
+  assert_eq(table.get(0, 0), Some(""))
+  let encoded = @moonbit-hackathon.serialize_csv(table)
+  assert_eq(encoded, "value\r\n\"\"")
+  let decoded = @moonbit-hackathon.parse_csv(encoded)
+  assert_eq(decoded.row_count(), 1)
+  assert_eq(decoded.get(0, 0), Some(""))
+}
+
+///|
+test "csv empty and incomplete final records keep their boundaries" {
+  let trailing_empty = @moonbit-hackathon.parse_csv("a,b\nx,")
+  assert_eq(trailing_empty.row_count(), 1)
+  assert_eq(trailing_empty.get(0, 0), Some("x"))
+  assert_eq(trailing_empty.get(0, 1), Some(""))
+
+  let blank_record = @moonbit-hackathon.parse_csv("value\n\n")
+  assert_eq(blank_record.row_count(), 1)
+  assert_eq(blank_record.get(0, 0), Some(""))
+
+  assert_eq(@moonbit-hackathon.parse_csv("value\n").row_count(), 0)
+  assert_eq(@moonbit-hackathon.parse_csv("value\n\"").row_count(), 0)
+  assert_eq(@moonbit-hackathon.parse_csv("a,b\nx,\"").row_count(), 0)
+  assert_eq(@moonbit-hackathon.parse_csv("a,b\nx,\"unfinished").row_count(), 0)
+}
+
+///|
 test "csv quoted field with embedded LF newline" {
   let table = @moonbit-hackathon.parse_csv("id,note\n1,\"hello\nworld\"\n2,ok")
   assert_eq(table.row_count(), 2)

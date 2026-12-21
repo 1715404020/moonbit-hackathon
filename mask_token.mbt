@@ -95,17 +95,36 @@ pub fn TokenMap::original_of(self : TokenMap, token : String) -> String? {
 
 ///|
 /// Replace every non-blank value of `column` with its token. Unknown values and
-/// blank cells are left untouched. A column that does not exist leaves the table
-/// unchanged, matching the behaviour of `mask_column`.
+/// blank cells are left untouched. Returns None if the target header is
+/// duplicated or an unknown cell equals a token in this map, because either
+/// case would make the returned table unsafe to restore. A missing column
+/// returns Some of the unchanged table.
 pub fn TokenMap::apply(
   self : TokenMap,
   table : CsvTable,
   column : String,
-) -> CsvTable {
+) -> CsvTable? {
   let headers = table.headers()
   match headers.search(column) {
-    None => table
+    None => Some(table)
     Some(j) => {
+      let mut header_count = 0
+      for header in headers {
+        if header == column {
+          header_count = header_count + 1
+        }
+      }
+      if header_count > 1 {
+        return None
+      }
+      for row in table.rows() {
+        if j < row.length() {
+          let value = row[j]
+          if self.token_of(value) is None && self.original_of(value) is Some(_) {
+            return None
+          }
+        }
+      }
       let new_rows : Array[Array[String]] = []
       for row in table.rows() {
         let copy : Array[String] = []
@@ -121,14 +140,15 @@ pub fn TokenMap::apply(
         }
         new_rows.push(copy)
       }
-      { headers, rows: new_rows, }
+      Some({ headers, rows: new_rows, })
     }
   }
 }
 
 ///|
-/// Put the original values back in `column`, reversing `apply`. Cells that are
-/// not known tokens are left untouched.
+/// Put the original values back in `column`, reversing a successful `apply`.
+/// Cells that are not known tokens are left untouched. Do not use this on
+/// arbitrary input tables, where a raw value could be mistaken for a token.
 pub fn TokenMap::restore(
   self : TokenMap,
   table : CsvTable,
@@ -172,23 +192,50 @@ pub fn TokenMap::report_markdown(self : TokenMap) -> String {
 }
 
 ///|
-/// Build a map from explicit entries, e.g. ones restored from a file.
+/// True when entries form a one-to-one original/token mapping.
+fn token_entries_unique(entries : Array[TokenEntry]) -> Bool {
+  let originals : Map[String, Bool] = Map([])
+  let tokens : Map[String, Bool] = Map([])
+  for e in entries {
+    if text_is_blank(e.original) ||
+      text_is_blank(e.token) ||
+      originals.contains(e.original) ||
+      tokens.contains(e.token) {
+      return false
+    }
+    originals[e.original] = true
+    tokens[e.token] = true
+  }
+  true
+}
+
+///|
+/// Build a map from explicit entries, e.g. ones restored from a file. Rejects
+/// blank originals/tokens and duplicate originals/tokens because they make
+/// tokenization or restoration ambiguous.
 pub fn TokenMap::from_entries(
   prefix : String,
   entries : Array[(String, String)],
-) -> TokenMap {
+) -> TokenMap? {
   let built : Array[TokenEntry] = []
   for e in entries {
     built.push({ original: e.0, token: e.1, })
   }
-  { prefix, entries: built, }
+  if token_entries_unique(built) {
+    Some({ prefix, entries: built, })
+  } else {
+    None
+  }
 }
 
 ///|
 /// Escape a string for embedding inside a JSON string literal.
-/// Control characters below 0x20 are replaced with a space.
+/// Control characters below 0x20 are written as JSON Unicode escapes.
 fn json_escape(s : String) -> String {
   let out : Array[Char] = []
+  let hex = [
+    '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F',
+  ]
   for c in s.to_array() {
     match c {
       '"' => {
@@ -211,10 +258,46 @@ fn json_escape(s : String) -> String {
         out.push('\\')
         out.push('t')
       }
-      _ => if c < ' ' { out.push(' ') } else { out.push(c) }
+      _ =>
+        if c < ' ' {
+          let code = c.to_int()
+          out.push('\\')
+          out.push('u')
+          out.push('0')
+          out.push('0')
+          out.push(hex[code / 16])
+          out.push(hex[code % 16])
+        } else {
+          out.push(c)
+        }
     }
   }
   String::from_array(out)
+}
+
+///|
+fn json_hex_value(c : Char) -> Int32 {
+  if c >= '0' && c <= '9' {
+    c.to_int() - '0'.to_int()
+  } else if c >= 'a' && c <= 'f' {
+    c.to_int() - 'a'.to_int() + 10
+  } else if c >= 'A' && c <= 'F' {
+    c.to_int() - 'A'.to_int() + 10
+  } else {
+    -1
+  }
+}
+
+///|
+fn json_control_char(code : Int32) -> Char {
+  let controls = [
+    '\u{0000}', '\u{0001}', '\u{0002}', '\u{0003}', '\u{0004}', '\u{0005}', '\u{0006}',
+    '\u{0007}', '\b', '\t', '\n', '\u{000B}', '\u{000C}', '\r', '\u{000E}', '\u{000F}',
+    '\u{0010}', '\u{0011}', '\u{0012}', '\u{0013}', '\u{0014}', '\u{0015}', '\u{0016}',
+    '\u{0017}', '\u{0018}', '\u{0019}', '\u{001A}', '\u{001B}', '\u{001C}', '\u{001D}',
+    '\u{001E}', '\u{001F}',
+  ]
+  controls[code]
 }
 
 ///|
@@ -272,9 +355,28 @@ fn parse_json_string(cs : Array[Char], start : Int32) -> (String, Int32)? {
           out.push('\t')
           i = i + 2
         }
+        'u' => {
+          if i + 5 >= cs.length() || cs[i + 2] != '0' || cs[i + 3] != '0' {
+            return None
+          }
+          let high = json_hex_value(cs[i + 4])
+          let low = json_hex_value(cs[i + 5])
+          if high < 0 || low < 0 {
+            return None
+          }
+          let code = high * 16 + low
+          if code >= 32 {
+            return None
+          }
+          out.push(json_control_char(code))
+          i = i + 6
+        }
         _ => return None
       }
     } else {
+      if c < ' ' {
+        return None
+      }
       out.push(c)
       i = i + 1
     }
@@ -307,8 +409,8 @@ pub fn TokenMap::to_json(self : TokenMap) -> String {
 }
 
 ///|
-/// Parse a document produced by `to_json`. Returns `None` on any
-/// malformed input; never throws.
+/// Parse a document produced by `to_json`. Returns `None` on malformed input or
+/// blank/duplicate originals or tokens; never throws.
 pub fn TokenMap::from_json(json : String) -> TokenMap? {
   let cs = json.to_array()
   let n = cs.length()
@@ -395,7 +497,11 @@ pub fn TokenMap::from_json(json : String) -> TokenMap? {
               }
               let iEnd = skip_ws(cs, i)
               if iEnd < n && cs[iEnd] == '}' && skip_ws(cs, iEnd + 1) == n {
-                Some({ prefix, entries, })
+                if token_entries_unique(entries) {
+                  Some({ prefix, entries, })
+                } else {
+                  None
+                }
               } else {
                 None
               }
