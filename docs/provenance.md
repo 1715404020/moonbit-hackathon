@@ -7,13 +7,14 @@ The new group-privacy modules, tests and demonstration were produced with AI ass
 - `privacy_release.mbt`: joint tuple grouping, class suppression, explicit output selection and release budget.
 - `privacy_composition.mbt`: two-partition linkage assessment with local subject alignment.
 - `privacy_diversity.mbt`: distinct l-diversity release — k-anonymity grouping plus a per-class check that the declared sensitive column holds at least l distinct values, suppressing whole classes and honoring the suppression budget.
-- `privacy_diversity_test.mbt`: synthetic fixtures, an explicit homogeneity-attack case, and a brute-force oracle over 256 small tables that recounts group sizes and distinct sensitive values directly.
-- `privacy_entropy_diversity.mbt`: entropy l-diversity release — k-anonymity grouping plus a per-class Shannon-entropy check (at least log2(l) bits) on the declared sensitive column, decided exactly through the integer criterion n^n >= l^n * prod_i(n_i^n_i) with BigInt exponentiation by squaring; suppresses whole classes and honors the suppression budget.
-- `privacy_entropy_diversity_test.mbt`: synthetic fixtures, hand-computed entropy anchors, a distinct-versus-entropy dominance comparison on one table, and a brute-force oracle over 256 small tables using independent small-integer arithmetic.
+- `privacy_diversity_test.mbt`: synthetic fixtures, an explicit homogeneity-attack case, Unicode whitespace-only sensitive-value rejection, and a brute-force oracle over 256 small tables that recounts group sizes and distinct sensitive values directly.
+- `privacy_entropy_diversity.mbt`: entropy l-diversity release — k-anonymity grouping plus a per-class Shannon-entropy check (at least log2(l) bits) on the declared sensitive column, decided exactly through the integer criterion n^n >= l^n * prod_i(n_i^n_i) with BigInt exponentiation by squaring; rejects classes with fewer than l distinct values before constructing powers, suppresses whole classes and honors the suppression budget.
+- `privacy_entropy_diversity_test.mbt`: synthetic fixtures, hand-computed entropy anchors, l=3 cases below and at the threshold, Unicode whitespace-only sensitive-value rejection, a distinct-versus-entropy dominance comparison on one table, and a brute-force oracle over 256 small tables using independent small-integer arithmetic.
 - `privacy_release_test.mbt`: synthetic fixtures, boundary cases and a direct-counting oracle over 256 partition pairs.
 - `privacy_release_properties_test.mbt`: a separate direct-counting reference for 4,374 release policy cases, source-mutation isolation, invalid column declarations and supplementary Unicode.
 - `scripts/validate.mjs`: Node.js standard-library validation entry point; no package dependencies or install/publication operations.
 - `toolchain.lock.json`: fixed official distribution/core release and expected binary version signatures; CI installs those exact releases rather than latest.
+- `text.mbt`: `text_is_blank` recognizes Unicode White_Space for fail-closed input checks; the existing trimming, collapsing and stripping helpers remain explicitly ASCII-only.
 - `schema.mbt` / `toolkit_test.mbt`: clarified and regression-tested that reported row positions are CSV record indexes; physical line positions are unavailable after parsing quoted multiline fields.
 - `examples/privacy_release`: synthetic executable demonstration; no actual participant, customer or patient records.
 
