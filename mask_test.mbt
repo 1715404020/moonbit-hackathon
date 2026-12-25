@@ -240,3 +240,23 @@ test "policy reports duplicate target headers and masks neither copy" {
   assert_false(outcome.is_clean())
   assert_true(outcome.report_markdown().contains("duplicate columns"))
 }
+
+///|
+test "legacy mask_column silently keeps the table when the column is missing" {
+  // Documented limitation: the legacy entry point cannot report a missing
+  // column; MaskPolicy::apply plus audit().missing() is the check-aware path.
+  let table = @moonbit-hackathon.parse_csv("name,phone\nAlice,13812345678")
+  let untouched = @moonbit-hackathon.mask_column(table, "absent", fn(
+    s : String,
+  ) -> String {
+    s + "!"
+  })
+  assert_eq(untouched.get(0, 0), Some("Alice"))
+  assert_eq(untouched.get(0, 1), Some("13812345678"))
+  let present = @moonbit-hackathon.mask_column(table, "phone", fn(
+    s : String,
+  ) -> String {
+    @moonbit-hackathon.mask_phone(s)
+  })
+  assert_eq(present.get(0, 1), Some("138****5678"))
+}
