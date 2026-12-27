@@ -12,7 +12,14 @@
 
 **2026-12-21 CI 修正记录：** commit `54c4fb6` 的 run #56 在全仓格式步骤失败，原因是 `moon.mod` 中新增的关键词数组没有按官方格式拆行，三个目标在测试前都停止。已改正该元数据格式；随后本地完整验收通过格式、检查、构建和演示，新增边界测试前的 96 项均通过。修正提交 `164ed0f` 的 [run #57](https://github.com/1715404020/moonbit-hackathon/actions/runs/50768147794) 三个目标均成功。
 
-**2026-12-25 月度维护：** 新增 `privacy_composition_test.mbt`（4 项契约测试：`status()` 字符串、重复/空白主体 ID 拒绝、individually_below_k 独立计数、两种结果下 report 的隐私边界），并在 `mask_test.mbt` 钉桩 legacy `mask_column` 列缺失时静默返回原表的已记载限制（1 项测试）；套件由 105 增至 110，本地完整验收三个目标各 110/110。工具链保持锁定的 `1.0.0-rc2+ca74ebe6d`（`--toolchain-only` 校验通过），CI 配置与锁文件未改动；未升级版本，验收冻结期内不做破坏性变更。
+**2026-12-25 月度维护：** 新增 `privacy_composition_test.mbt`（4 项契约测试：`status()` 字符串、重复/空白主体 ID 拒绝、individually_below_k 独立计数、两种结果下 report 的隐私边界），并在 `mask_test.mbt` 钉桩 legacy `mask_column` 列缺失时静默返回原表的已记载限制（1 项测试）；套件由 105 增至 110，本地完整验收三个目标各 110/110。
+
+**2026-12-27 验收通知应对（关键）：** 赛事群发布 12 月月度验收通知，验收内容取决于 **2026-12-31 23:59 的仓库快照**，2027 年 1 月第一周验收。逐条对照 9 项要求，发现两项硬缺口并已补齐：
+1. **moonc 版本**：通知要求不低于 `1.0.0-rc3`；原锁定 `1.0.0-rc2+ca74ebe6d` 不满足。已升级并锁定 **`1.0.0-rc3+59b6157b9`**（moon 0.1.20261218 (6ec65ea)、moonc v1.0.0-rc3+59b6157b9、moonrun 0.1.20261218 (6ec65ea)）；`toolchain.lock.json`、`.github/workflows/ci.yml` 同步改；升后 `moon fmt --check` 通过，三目标本地完整验收 110/110 通过。
+2. **发布到 mooncakes.io**：通知第 8 条。此前未发布（旧记录写「官方验收未硬性要求」），现有要求须发。发布包名 `1715404020/moonbit-hackathon`，版本 0.2.0，MIT 许可，moon.mod 的 `repository`/`license`/`readme` 均已具备。**需使用本人 MoonBit 账号登录 `moon login` 后执行 `moon publish`**；凭据不在本机，待用户完成登录/授权。
+
+其余 7 条核对：①主要语言为 MoonBit ✓；②GitHub 仓库公开、提交记录清晰 ✓；③源码结构清晰 ✓；④README 含目标/安装/用法/示例 ✓；⑤CI 覆盖检查、构建、测试（wasm/wasm-gc/js 三矩阵）✓；⑥可运行示例 3 个（examples/masking、privacy_release、entropy_diversity）✓；⑦测试 110 项覆盖核心路径（含穷举对照与边界）✓；⑨MIT（OSI 认可）✓。
+参照物：官方直播提到用 MoonBit365 开发的参照验收项目 abc2midi（约 70 分水平）。验收前不再需要交表，保持开发并推 GitHub 即可；**12-31 23:59 快照前必须把 rc3 升级和 mooncakes 发布完成并推上去**。
 
 ## 这轮真正修复的问题
 
@@ -40,7 +47,7 @@
 
 ## 可复现入口
 
-本轮本地完整验证使用 Node.js 24.22.3；此前环境记录为 Node.js 26.13.0。MoonBit 工具链固定为 moon 0.1.20261207 (454d7df)、moonc v1.0.0-rc2+ca74ebe6d。CI 配置使用 Node.js 22；脚本仅使用该版本支持的标准库。
+本轮本地完整验证使用 Node.js 24.22.3；此前环境记录为 Node.js 26.13.0。MoonBit 工具链固定为 moon 0.1.20261218 (6ec65ea)、moonc v1.0.0-rc3+59b6157b9、moonrun 0.1.20261218 (6ec65ea)（2026-12-27 起，见 `toolchain.lock.json`）。CI 配置使用 Node.js 22；脚本仅使用该版本支持的标准库。
 
 ```text
 node scripts/validate.mjs
