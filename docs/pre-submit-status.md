@@ -16,7 +16,9 @@
 
 **2026-12-27 验收通知应对（关键）：** 赛事群发布 12 月月度验收通知，验收内容取决于 **2026-12-31 23:59 的仓库快照**，2027 年 1 月第一周验收。逐条对照 9 项要求，发现两项硬缺口并已补齐：
 1. **moonc 版本**：通知要求不低于 `1.0.0-rc3`；原锁定 `1.0.0-rc2+ca74ebe6d` 不满足。已升级并锁定 **`1.0.0-rc3+59b6157b9`**（moon 0.1.20261218 (6ec65ea)、moonc v1.0.0-rc3+59b6157b9、moonrun 0.1.20261218 (6ec65ea)）；`toolchain.lock.json`、`.github/workflows/ci.yml` 同步改；升后 `moon fmt --check` 通过，三目标本地完整验收 110/110 通过。
-2. **发布到 mooncakes.io**：通知第 8 条。此前未发布（旧记录写「官方验收未硬性要求」），现有要求须发。发布包名 `1715404020/moonbit-hackathon`，版本 0.2.0，MIT 许可，moon.mod 的 `repository`/`license`/`readme` 均已具备。**需使用本人 MoonBit 账号登录 `moon login` 后执行 `moon publish`**；凭据不在本机，待用户完成登录/授权。
+2. **发布到 mooncakes.io**：通知第 8 条。此前未发布（旧记录写「官方验收未硬性要求」），现有要求须发。发布包名 `1715404020/moonbit-hackathon`，版本 0.2.0，MIT 许可，moon.mod 的 `repository`/`license`/`readme` 均已具备。**需使用本人 MoonBit 账号登录 `moon login` 后执行 `moon publish`**；凭据不在本机（`~/.moon/credentials.json` 不存在，`moon whoami` → Not logged in，`moon publish --dry-run` → Registry login is required），待用户完成登录/授权。
+
+rc3 升级已推送 `0ece157`，远端 [CI run #72](https://github.com/1715404020/moonbit-hackathon/actions/runs/52082624729) 三目标 success。**mooncakes 发布仍待用户登录后执行**（脚本与发布材料已备好）。
 
 其余 7 条核对：①主要语言为 MoonBit ✓；②GitHub 仓库公开、提交记录清晰 ✓；③源码结构清晰 ✓；④README 含目标/安装/用法/示例 ✓；⑤CI 覆盖检查、构建、测试（wasm/wasm-gc/js 三矩阵）✓；⑥可运行示例 3 个（examples/masking、privacy_release、entropy_diversity）✓；⑦测试 110 项覆盖核心路径（含穷举对照与边界）✓；⑨MIT（OSI 认可）✓。
 参照物：官方直播提到用 MoonBit365 开发的参照验收项目 abc2midi（约 70 分水平）。验收前不再需要交表，保持开发并推 GitHub 即可；**12-31 23:59 快照前必须把 rc3 升级和 mooncakes 发布完成并推上去**。
