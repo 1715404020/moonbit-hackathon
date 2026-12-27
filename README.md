@@ -218,6 +218,16 @@ moon run examples/masking
 两个细节值得注意：**王五的身份证号校验位错误，严格模式下保持原值不动**（而不是掩码后假装安全）；
 **郭隆隆和赵六的手机号相同，拿到同一个 `PHONE-1`**，所以脱敏后仍能按人分组。
 
+## 安装
+
+模块已发布到 [mooncakes.io](https://mooncakes.io/docs/1715404020/moonbit-hackathon)（`1715404020/moonbit-hackathon@0.2.0`，MIT，零依赖）：
+
+```bash
+moon add 1715404020/moonbit-hackathon
+```
+
+或直接把本仓库作为本地模块引用。
+
 ## 本地开发
 
 ```bash
