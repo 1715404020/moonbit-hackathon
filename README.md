@@ -184,8 +184,9 @@ entropy.non_diverse_groups()  // 1
   并断言报告字符串、CSV 行尾、组合计数与 CLI 逐字一致（16 项断言）。
 
 **部署**：`.github/workflows/pages.yml` 在 push 到 `main` 时构建 wasm-gc、跑一遍冒烟测试、把 `web/` 上传为 Pages 产物并部署。
-仓库管理员需在 GitHub 仓库 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions** 一次（本仓库目前未开启 Pages）。
-未开启时该 workflow 的 `deploy` job 会失败，页面 URL 暂时不可访问；上面的本地预览不受影响。
+仓库已开启 GitHub Pages（**Settings → Pages → Build and deployment → Source = GitHub Actions**），
+提交 `b2605a1` 对应的 [Pages run #2](https://github.com/1715404020/moonbit-hackathon/actions/runs/52139624149) 构建与部署均成功，
+线上页面已用真实浏览器验证三个标签页的结果。若在 fork 或新克隆上复用，需要先在该仓库把 Pages Source 改为 GitHub Actions 一次。
 
 ## 已知限制
 
