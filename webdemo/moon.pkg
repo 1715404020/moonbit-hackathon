@@ -1,0 +1,9 @@
+import {
+  "1715404020/moonbit-hackathon" @datakit,
+  "moonbitlang/core/json",
+  "moonbitlang/core/encoding/utf8",
+}
+
+supported_targets = "wasm-gc"
+
+pkgtype(kind: "foreign_library")

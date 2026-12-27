@@ -1,6 +1,9 @@
 # MBT DataKit — 表格微数据发布与组合识别风险分析
 
 [![CI](https://github.com/1715404020/moonbit-hackathon/actions/workflows/ci.yml/badge.svg)](https://github.com/1715404020/moonbit-hackathon/actions/workflows/ci.yml)
+[![Pages](https://github.com/1715404020/moonbit-hackathon/actions/workflows/pages.yml/badge.svg)](https://github.com/1715404020/moonbit-hackathon/actions/workflows/pages.yml)
+
+**▶ 在线 Demo：<https://1715404020.github.io/moonbit-hackathon/>** —— 浏览器内直接跑本仓库编译出的 wasm-gc 模块（0 宿主 import，数据不出浏览器）。
 
 MBT DataKit 是一个纯 MoonBit 实现的表格隐私发布分析库，核心提供联合准标识符 k 匿名发布检查、双发布交集风险分析，以及 distinct / entropy l 多样性发布；同时保留 CSV、校验、脱敏和统计等表格基础模块。
 项目可编译为 wasm / wasm-gc / JS，适合浏览器、CLI 与边缘环境复用。
@@ -158,6 +161,32 @@ entropy.non_diverse_groups()  // 1
 
 可运行演示（合成数据，输出被 CI 逐行核对）：`moon run examples/entropy_diversity`，现场对比 distinct 放行、entropy 抑制同一个 3:1  dominance 类。
 
+## 浏览器内 wasm Demo（`web/` + `webdemo/`）
+
+上面的三个隐私分析示例也可以**在浏览器里直接改数据、改 k / l，当场看结果**：
+<https://1715404020.github.io/moonbit-hackathon/>（若 GitHub Pages 尚未开启，按下方「部署」一节启用）。
+
+- 页面只有一个静态壳（`web/index.html` + `web/style.css` + `web/app.js`），**不含任何隐私逻辑**；
+  每一次分组、抑制、交集计数、熵判据都由 `web/webdemo.wasm` 里的 MoonBit 代码实时算出。
+- `webdemo/main.mbt` 是一个 `foreign_library` 包，用 `#export_name` 把库里的
+  `KReleasePlan`、`LDiversityPlan`、`EntropyLDiversityPlan` 和 `audit_composition` 包成 10 个 wasm 导出函数
+  （`web_reset` / `web_push` / `web_run_kanon` / `web_run_composition` / `web_run_diversity` 等），
+  请求与响应都是一小段 JSON，调用的是与 `examples/` 完全相同的公开函数。
+- 产物 53,983 字节（52.7 KB）、**0 个宿主 import**、10 个导出，`WebAssembly.instantiate(bytes, {})` 直接实例化；
+  不需要 JS 胶水代码，也不需要网络。数据始终留在浏览器标签页里。
+- 三个标签页分别对应：k 匿名发布（请求预算 vs 预算 0 对照）、两份发布的组合交集审计（逐主体表）、
+  distinct / entropy / entropy 严格对照三种 l 多样性；每个标签页都带预置数据和可直接编辑的表单。
+  **全部输入都是示例/合成数据**，不要填入真实个人数据。
+- 重新生成产物：`node scripts/build-web.mjs`（＝`moon build --target wasm-gc --release` 后把 wasm 拷到 `web/`，
+  并校验 0 import、10 导出）；`web/webdemo.wasm` 不入库，由 Pages workflow 每次从源码重建。
+  本地预览：`node scripts/serve-web.mjs` 后打开 <http://127.0.0.1:8765/>。
+- 冒烟测试：`node scripts/web-smoke.mjs` 直接实例化 wasm、用 Node 里的 `WebAssembly` 跑三组请求
+  并断言报告字符串、CSV 行尾、组合计数与 CLI 逐字一致（16 项断言）。
+
+**部署**：`.github/workflows/pages.yml` 在 push 到 `main` 时构建 wasm-gc、跑一遍冒烟测试、把 `web/` 上传为 Pages 产物并部署。
+仓库管理员需在 GitHub 仓库 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions** 一次（本仓库目前未开启 Pages）。
+未开启时该 workflow 的 `deploy` job 会失败，页面 URL 暂时不可访问；上面的本地预览不受影响。
+
 ## 已知限制
 
 - `mask_column` 在列名不存在时**静默返回原表**。需要感知这一点时请改用 `MaskPolicy::apply`，它会把该列记为 `missing`。
@@ -274,6 +303,11 @@ moonbit-hackathon/
 ├── privacy_entropy_diversity_test.mbt # entropy l 多样性测试（含 256 表暴力 oracle 与 distinct 对比）
 ├── privacy_release_properties_test.mbt # 独立逐人计数参考与快照边界测试
 ├── scripts/validate.mjs   # Windows/Linux 本地与 CI 共用验收入口
+├── scripts/build-web.mjs  # 构建 webdemo/ 的 wasm-gc 产物并铺到 web/（0 import、10 导出校验）
+├── scripts/web-smoke.mjs  # Node 直接实例化 wasm 的 16 项冒烟断言（与 CLI 输出逐字比对）
+├── scripts/serve-web.mjs  # 零依赖本地静态服务器（127.0.0.1:8765，仅供本地预览）
+├── web/                  # 浏览器 Demo 静态页（index.html / style.css / app.js，无隐私逻辑）
+├── webdemo/              # foreign_library wasm 导出层（10 个导出函数，无隐私逻辑）
 ├── docs/                 # 接口边界与来源说明
 ├── hello.mbt             # 示例函数（fib / is_prime / reverse / greet）
 ├── csv.mbt               # CSV 解析与序列化
@@ -289,7 +323,7 @@ moonbit-hackathon/
 ├── examples/privacy_release/ # 群体隐私演示：moon run examples/privacy_release
 ├── examples/entropy_diversity/ # l 多样性演示：moon run examples/entropy_diversity
 ├── *_test.mbt            # 测试
-└── .github/workflows/    # CI（push 触发测试 + 构建）
+└── .github/workflows/    # CI（push 触发三目标测试 + 构建）与 Pages（构建 wasm + 部署 web/）
 ```
 
 ## 许可证

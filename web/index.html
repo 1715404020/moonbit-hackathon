@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MBT DataKit · 浏览器内 wasm 演示</title>
+  <meta name="description" content="用 MoonBit 编译的 wasm-gc 模块在浏览器本地演示 k 匿名发布、两次发布的组合交集审计与 l 多样性。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='sans-serif' font-size='18' font-weight='700' fill='%23fff'%3EM%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./" style="color:inherit;text-decoration:none">
+        <span class="mark">M</span>
+        <span>MBT DataKit</span>
+        <span class="sub">wasm 演示</span>
+      </a>
+      <nav>
+        <a href="#panel-kanon" data-goto="kanon">k 匿名</a>
+        <a href="#panel-composition" data-goto="composition">组合交集</a>
+        <a href="#panel-diversity" data-goto="diversity">l 多样性</a>
+        <a href="https://github.com/1715404020/moonbit-hackathon" target="_blank" rel="noopener">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <p class="eyebrow">MoonBit 12 月赛 · 交互式演示</p>
+      <h1>在浏览器里，<br>跑一遍表格隐私发布</h1>
+      <p class="lede">
+        这不是预先录好的截图。页面上每一次分组、抑制与放行，都由 <strong>MoonBit 编译出的 wasm-gc 模块</strong在本地执行——
+        和仓库里的 CLI 示例调用同一套库代码。<strong>改一个 k 值，或者改一行数据</strong>，结论会真的跟着变。
+      </p>
+      <div class="chips">
+        <span class="chip"><span class="dot" id="chip-dot"></span><span id="chip-wasm">正在加载 wasm…</span></span>
+        <span class="chip"><b>0</b> 个宿主导入</span>
+        <span class="chip">数据不出浏览器</span>
+        <span class="chip">离线可用</span>
+      </div>
+    </section>
+
+    <div id="gate" class="gate">
+      <span class="ico" id="gate-ico">◌</span>
+      <div id="gate-text">正在加载 <code>webdemo.wasm</code>…</div>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="演示主题">
+      <button class="tab" role="tab" id="tab-kanon" aria-controls="panel-kanon" aria-selected="true">k 匿名发布<small>KReleasePlan</small></button>
+      <button class="tab" role="tab" id="tab-composition" aria-controls="panel-composition" aria-selected="false">组合交集<small>audit_composition</small></button>
+      <button class="tab" role="tab" id="tab-diversity" aria-controls="panel-diversity" aria-selected="false">l 多样性<small>EntropyLDiversityPlan</small></button>
+    </div>
+
+    <noscript>
+      <div class="gate bad"><span class="ico">✗</span><div>这个演示需要 JavaScript 来调用 WebAssembly 模块。请启用 JavaScript，或直接运行仓库里的 <code>moon run examples/privacy_release</code>。</div></div>
+    </noscript>
+
+    <!-- ============================== k 匿名 ============================== -->
+    <section id="panel-kanon" class="tabpanel" role="tabpanel" aria-labelledby="tab-kanon">
+      <div class="panel">
+        <h2 class="panel-title">k 匿名发布 <span class="step">KReleasePlan</span></h2>
+        <p class="panel-note">
+          按 <code>quasi_columns</code> 把行分成等价类：组大小 &lt; k 的整组抑制。若被抑制的行数超过 <code>max_suppressed</code>，
+          <strong>整次发布被拒绝</strong>，不输出任何 CSV——不会“少抑制几行”来凑一个结果。
+        </p>
+        <div class="preset-row" data-tab="kanon">
+          <span class="preset-label">预置</span>
+          <button type="button" class="preset" data-preset="kanon-example">示例 2 · 稀有联合组</button>
+          <button type="button" class="preset" data-preset="kanon-budget0">示例 1 · 零预算被拒</button>
+          <button type="button" class="preset" data-preset="kanon-all-ok">所有组都 ≥ k</button>
+          <button type="button" class="preset" data-preset="kanon-none">没有组达到 k</button>
+          <button type="button" class="preset" data-preset="kanon-k1">非法计划（k = 1）</button>
+        </div>
+        <div class="form-grid">
+          <div class="field col-12">
+            <div class="label-row"><label for="kanon-csv">CSV（第一行是表头）</label><span class="hint">可直接编辑，改完点下面的按钮重算</span></div>
+            <textarea id="kanon-csv" class="csv" spellcheck="false" rows="6"></textarea>
+          </div>
+          <div class="field col-6">
+            <div class="label-row"><label>quasi_columns · 按哪些列分组</label></div>
+            <div id="kanon-quasi" class="pickers"></div>
+          </div>
+          <div class="field col-6">
+            <div class="label-row"><label>output_columns · 哪些列进入输出 CSV</label></div>
+            <div id="kanon-output" class="pickers"></div>
+          </div>
+          <div class="field col-2 cols-mobile-6">
+            <label for="kanon-k">k（匿名组下限）</label>
+            <input type="number" id="kanon-k" min="0" step="1" value="2" inputmode="numeric">
+          </div>
+          <div class="field col-2 cols-mobile-6">
+            <label for="kanon-budget">max_suppressed</label>
+            <input type="number" id="kanon-budget" min="0" step="1" value="1" inputmode="numeric">
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn" id="kanon-run">运行 k 匿名发布</button>
+          <span class="hint">quasi 列必须同时出现在输出列中，否则会被拒绝。</span>
+        </div>
+      </div>
+      <div id="kanon-out" class="results" aria-live="polite"></div>
+    </section>
+
+    <!-- ============================== 组合交集 ============================== -->
+    <section id="panel-composition" class="tabpanel" role="tabpanel" aria-labelledby="tab-composition" hidden>
+      <div class="panel">
+        <h2 class="panel-title">两次发布的组合交集审计 <span class="step">audit_composition</span></h2>
+        <p class="panel-note">
+          同一批人，左表按 <code>age</code> 发布、右表按 <code>area</code> 发布，各自都满足 2-匿名。把两边的组取交集，
+          有人就可能落到只有 1 个人的交集组里。审计用本地主体 ID（<code>id</code> 列）对齐两边；这个 ID 只用于分析，不是发布列。
+        </p>
+        <div class="preset-row" data-tab="composition">
+          <span class="preset-label">预置</span>
+          <button type="button" class="preset" data-preset="composition-example">示例 3 · 各自 2-匿名，交集成单例</button>
+          <button type="button" class="preset" data-preset="composition-safe">交集仍 ≥ k（allowed）</button>
+          <button type="button" class="preset" data-preset="composition-mismatch">人口不一致</button>
+          <button type="button" class="preset" data-preset="composition-k1">非法 k</button>
+          <button type="button" class="preset" data-preset="composition-dupid">快照被拒绝（重复 id）</button>
+        </div>
+        <div class="form-grid">
+          <div class="field col-6">
+            <div class="label-row"><label for="composition-left-csv">左表 · id + 准标识列</label></div>
+            <textarea id="composition-left-csv" class="csv" spellcheck="false" rows="6"></textarea>
+            <div class="label-row" style="margin-top:8px"><label>left_quasi</label></div>
+            <div id="composition-left-quasi" class="pickers"></div>
+          </div>
+          <div class="field col-6">
+            <div class="label-row"><label for="composition-right-csv">右表 · id + 准标识列</label></div>
+            <textarea id="composition-right-csv" class="csv" spellcheck="false" rows="6"></textarea>
+            <div class="label-row" style="margin-top:8px"><label>right_quasi</label></div>
+            <div id="composition-right-quasi" class="pickers"></div>
+          </div>
+          <div class="field col-2 cols-mobile-6">
+            <label for="composition-k">k（交集组下限）</label>
+            <input type="number" id="composition-k" min="0" step="1" value="2" inputmode="numeric">
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn" id="composition-run">运行组合审计</button>
+          <span class="hint">每张表必须恰好一行一个主体，id 不重复、QI 非空白。</span>
+        </div>
+      </div>
+      <div id="composition-out" class="results" aria-live="polite"></div>
+    </section>
+
+    <!-- ============================== l 多样性 ============================== -->
+    <section id="panel-diversity" class="tabpanel" role="tabpanel" aria-labelledby="tab-diversity" hidden>
+      <div class="panel">
+        <h2 class="panel-title">l 多样性与 entropy l 多样性 <span class="step">LDiversityPlan · EntropyLDiversityPlan</span></h2>
+        <p class="panel-note">
+          同一份数据同时跑三遍：<code>LDiversityPlan</code>（distinct，预算 8）、<code>EntropyLDiversityPlan</code>（预算 4）和
+          entropy 严格模式（预算 0）。entropy 版要求组内敏感值的熵 ≥ log₂(l)，能识破“有两个取值、但被一个值主导”的组。
+        </p>
+        <div class="preset-row" data-tab="diversity">
+          <span class="preset-label">预置</span>
+          <button type="button" class="preset" data-preset="diversity-example">示例 · distinct 放行两组，entropy 抑制被主导组</button>
+          <button type="button" class="preset" data-preset="diversity-homogeneous">同质组 · 0 bits</button>
+        </div>
+        <div class="form-grid">
+          <div class="field col-12">
+            <div class="label-row"><label for="diversity-csv">CSV（第一行是表头）</label><span class="hint">可直接编辑，改完点下面的按钮重算</span></div>
+            <textarea id="diversity-csv" class="csv" spellcheck="false" rows="8"></textarea>
+          </div>
+          <div class="field col-6">
+            <div class="label-row"><label>quasi_columns · 分组列</label></div>
+            <div id="diversity-quasi" class="pickers"></div>
+          </div>
+          <div class="field col-6">
+            <div class="label-row"><label>output_columns · 输出列</label></div>
+            <div id="diversity-output" class="pickers"></div>
+          </div>
+          <div class="field col-3 cols-mobile-6">
+            <label for="diversity-sensitive">sensitive_column · 敏感列</label>
+            <select id="diversity-sensitive"></select>
+          </div>
+          <div class="field col-2 cols-mobile-6">
+            <label for="diversity-k">k</label>
+            <input type="number" id="diversity-k" min="0" step="1" value="2" inputmode="numeric">
+          </div>
+          <div class="field col-2 cols-mobile-6">
+            <label for="diversity-l">l</label>
+            <input type="number" id="diversity-l" min="0" step="1" value="2" inputmode="numeric">
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn" id="diversity-run">运行三种多样性发布</button>
+          <span class="hint">三个预算固定为示例值：distinct 8 · entropy 4 · entropy 严格 0。</span>
+        </div>
+      </div>
+      <div id="diversity-out" class="results" aria-live="polite"></div>
+    </section>
+
+    <section class="panel howto">
+      <h2 class="panel-title">这个页面是怎么工作的</h2>
+      <ol>
+        <li>仓库的 <code>webdemo/</code> 是一个 <code>foreign_library</code> 包，用 <code>#export_name</code> 把 <code>KReleasePlan</code>、<code>LDiversityPlan</code>、<code>EntropyLDiversityPlan</code>、<code>audit_composition</code> 包成 10 个 wasm 导出函数。里面没有任何隐私逻辑。</li>
+        <li>页面把输入整理成一小段 JSON，按 UTF-8 字节逐个推进 wasm 的线性内存，然后调用 <code>web_run_kanon</code> / <code>web_run_composition</code> / <code>web_run_diversity</code>。</li>
+        <li>wasm 里跑的是和 <code>examples/</code> 完全相同的库代码，返回 JSON；页面只负责把它渲染成卡片和表格。</li>
+        <li>wasm-gc 产物 <strong>0 个宿主导入</strong>，不需要 JS 运行时或胶水代码，通过 <code>WebAssembly.instantiate(bytes, {})</code> 直接实例化，全部计算在浏览器本地完成。</li>
+      </ol>
+      <p class="hint" style="margin:10px 0 0">
+        注意：合成小数、示例输入——页面上的所有数据都是 <code>examples/</code> 与测试里使用的合成记录，不含任何真实个人信息。
+      </p>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <p>MBT DataKit · MIT License · MoonBit 12 月赛</p>
+    <p>
+      <a href="https://github.com/1715404020/moonbit-hackathon" target="_blank" rel="noopener">GitHub 仓库</a>
+      &nbsp;·&nbsp;
+      <a href="https://mooncakes.io/docs/1715404020/moonbit-hackathon" target="_blank" rel="noopener">mooncakes.io</a>
+    </p>
+  </footer>
+</body>
+</html>

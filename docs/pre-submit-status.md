@@ -25,6 +25,8 @@ rc3 升级已推送 `0ece157`，远端 [CI run #72](https://github.com/171540402
 其余 7 条核对：①主要语言为 MoonBit ✓；②GitHub 仓库公开、提交记录清晰 ✓；③源码结构清晰 ✓；④README 含目标/安装/用法/示例 ✓；⑤CI 覆盖检查、构建、测试（wasm/wasm-gc/js 三矩阵）✓；⑥可运行示例 3 个（examples/masking、privacy_release、entropy_diversity）✓；⑦测试 110 项覆盖核心路径（含穷举对照与边界）✓；⑨MIT（OSI 认可）✓。
 参照物：官方直播提到用 MoonBit365 开发的参照验收项目 abc2midi（约 70 分水平）。验收前不再需要交表，保持开发并推 GitHub 即可；**12-31 23:59 快照前必须把 rc3 升级和 mooncakes 发布完成并推上去**。
 
+**2026-12-28 新增浏览器内 wasm Demo（`web/` + `webdemo/`）：** 用户要求「补一个最小静态网页 Demo」。新增 `webdemo/`（`foreign_library` 包，用 `#export_name` 导出 10 个函数，无隐私逻辑）、`web/`（纯静态 HTML/CSS/JS，无隐私逻辑，全部在浏览器内计算）、`scripts/build-web.mjs`、`scripts/web-smoke.mjs`、`scripts/serve-web.mjs` 与 `.github/workflows/pages.yml`。`moon build --target wasm-gc --release` 产出 `webdemo.wasm`：**53,983 字节、0 个宿主导入、10 个导出**（`WebAssembly.instantiate(bytes, {})` 即可实例化，无 JS 胶水、无网络依赖）。`node scripts/web-smoke.mjs` 直接实例化 wasm 跑 k 匿名 / 组合交集 / 多样性三组请求，**16/16 断言通过**（报告字符串、CSV 行尾、组合计数与 CLI 输出逐字一致）；真实浏览器（1516px 与 390px 视口）打开页面验证 wasm 加载、预置切换、k=4 预算拒绝、三标签页结果与 `#gate` 状态。README 已加「浏览器内 wasm Demo」小节与新入口；`web/webdemo.wasm` 不入库，由 Pages workflow 每次从源码重建。**GitHub Pages 尚未开启**：管理员需在仓库 Settings → Pages → Source 选择 GitHub Actions 后 `pages.yml` 才能部署成功；这一步之前的在线 URL 不可访问，本地 `node scripts/serve-web.mjs` 预览不受影响。
+
 ## 这轮真正修复的问题
 
 原 CI 将具体文件路径传给 `moon fmt --check`，但该命令按文件选择所在包，因此仍扫描旧文件并失败。前一轮暂时绕过旧模块，只检查五个新增文件；本轮已按官方格式器整理全仓历史源码，统一入口直接运行全仓 `moon fmt --check`，不再绕过旧模块。
