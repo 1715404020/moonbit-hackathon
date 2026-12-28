@@ -164,7 +164,7 @@ entropy.non_diverse_groups()  // 1
 ## 浏览器内 wasm Demo（`web/` + `webdemo/`）
 
 上面的三个隐私分析示例也可以**在浏览器里直接改数据、改 k / l，当场看结果**：
-<https://1715404020.github.io/moonbit-hackathon/>（若 GitHub Pages 尚未开启，按下方「部署」一节启用）。
+<https://1715404020.github.io/moonbit-hackathon/>（已上线；仓库 About 的 Homepage 也指向此地址）。
 
 - 页面只有一个静态壳（`web/index.html` + `web/style.css` + `web/app.js`），**不含任何隐私逻辑**；
   每一次分组、抑制、交集计数、熵判据都由 `web/webdemo.wasm` 里的 MoonBit 代码实时算出。
@@ -272,7 +272,7 @@ moon run examples/privacy_release
 
 CI 已配置为在 wasm、wasm-gc 和 JS 分别执行无警告检查、测试、构建及三个示例（masking、privacy_release、entropy_diversity，见 `.github/workflows/ci.yml`）。全仓旧源码现已按同一官方格式器整理，验收入口执行真正的 `moon fmt --check`，不再只检查新增文件。演示输出与预期逐行核对，不能仅凭进程退出成功就忽略演示中的失败提示。未推送前不将本地成功描述为远端 CI 通过。
 工具链已固定：发行版和核心库均为 `1.0.0-rc3+59b6157b9`（moonc v1.0.0-rc3+59b6157b9，满足验收通知「moonc 不低于 1.0.0-rc3」），安装 Action 固定至 v1.27 对应提交，详见 `toolchain.lock.json`。所有验收模式会核对实际 moon/moonc/moonrun 版本，不一致即退出；升级须明确修改锁文件、CI 配置并重新验收。2026-12-27 按验收通知从 `1.0.0-rc2+ca74ebe6d` 升级至 `1.0.0-rc3+59b6157b9`：moon 0.1.20261218、moonrun 0.1.20261218；升级后全仓格式检查通过，110 项测试在 wasm/wasm-gc/js 三目标全部通过。
-最新功能代码的完整远端 CI 验证为提交 `eb46d13` / run #65；wasm、wasm-gc、JS 三个 job 全部 success。该快照的本地完整验收在三个目标各通过 105/105，run #65 的三个目标测试步骤也全部通过；2026-12-25 月度维护新增 5 项契约测试后，当前本地套件为 110/110（见 `docs/pre-submit-status.md` 同日条目）。公开测试快照中的参考计算覆盖 4,374 种单次发布输入与策略组合，原组合分析覆盖 256 对分组，distinct l 多样性与 entropy l 多样性的 oracle 各覆盖 256 张小型表；entropy 另覆盖 l=3 的精确边界、l=3 下两种取值的失败边界、2:1:1 偏斜分布、Unicode 空白敏感值和 32 行均衡类。以上是有限穷举与针对性边界测试，不代表对任意数据的形式化证明。提交准备状态见 [验收记录](./docs/pre-submit-status.md)。
+最新提交 `65c0beb`（浏览器 wasm Demo 与 Pages 部署）的 [CI run #77](https://github.com/1715404020/moonbit-hackathon/actions/runs/52140390464) 在 wasm、wasm-gc、JS 三个目标全部 success，[Pages run #3](https://github.com/1715404020/moonbit-hackathon/actions/runs/52140390522) 的构建与部署也成功；2026-12-28 在该快照复跑本地完整验收，三目标各 110/110、全仓格式检查通过。此前功能代码快照 `eb46d13` / [run #65](https://github.com/1715404020/moonbit-hackathon/actions/runs/50792678090) 亦三目标 success，该快照本地完整验收为 105/105（2026-12-25 月度维护新增 5 项契约测试后套件为 110/110，见 `docs/pre-submit-status.md`）。公开测试快照中的参考计算覆盖 4,374 种单次发布输入与策略组合，原组合分析覆盖 256 对分组，distinct l 多样性与 entropy l 多样性的 oracle 各覆盖 256 张小型表；entropy 另覆盖 l=3 的精确边界、l=3 下两种取值的失败边界、2:1:1 偏斜分布、Unicode 空白敏感值和 32 行均衡类。以上是有限穷举与针对性边界测试，不代表对任意数据的形式化证明。提交准备状态见 [验收记录](./docs/pre-submit-status.md)。
 全仓格式门禁现已纳入验收；历史模块仅采用官方格式/语法规范化，不把格式变化计为新增功能。JS 后端也纳入 CI 矩阵。
 
 ## 与 moon-csv-lite、NyaCSV 的关系

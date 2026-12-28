@@ -27,6 +27,8 @@ rc3 升级已推送 `0ece157`，远端 [CI run #72](https://github.com/171540402
 
 **2026-12-28 新增浏览器内 wasm Demo（`web/` + `webdemo/`）：** 用户要求「补一个最小静态网页 Demo」。新增 `webdemo/`（`foreign_library` 包，用 `#export_name` 导出 10 个函数，无隐私逻辑）、`web/`（纯静态 HTML/CSS/JS，无隐私逻辑，全部在浏览器内计算）、`scripts/build-web.mjs`、`scripts/web-smoke.mjs`、`scripts/serve-web.mjs` 与 `.github/workflows/pages.yml`。`moon build --target wasm-gc --release` 产出 `webdemo.wasm`：**53,983 字节、0 个宿主导入、10 个导出**（`WebAssembly.instantiate(bytes, {})` 即可实例化，无 JS 胶水、无网络依赖）。`node scripts/web-smoke.mjs` 直接实例化 wasm 跑 k 匿名 / 组合交集 / 多样性三组请求，**16/16 断言通过**（报告字符串、CSV 行尾、组合计数与 CLI 输出逐字一致）；真实浏览器（1516px 与 390px 视口）打开页面验证 wasm 加载、预置切换、k=4 预算拒绝、三标签页结果与 `#gate` 状态。README 已加「浏览器内 wasm Demo」小节与新入口；`web/webdemo.wasm` 不入库，由 Pages workflow 每次从源码重建。
 
+**2026-12-28 文档与仓库元数据对齐：** 复查发现三处过时表述并改正：README 的「若 Pages 尚未开启」改为已上线；README 与接口说明把「最新 CI」从 `eb46d13` / run #65 更新为当前 head `65c0beb` / [CI run #77](https://github.com/1715404020/moonbit-hackathon/actions/runs/52140390464)（三目标 success，[Pages run #3](https://github.com/1715404020/moonbit-hackathon/actions/runs/52140390522) 构建与部署 success），接口说明的 105 项改为 110 项并保留 105 的历史注明；同时给 GitHub 仓库 About 填上 Homepage <https://1715404020.github.io/moonbit-hackathon/>，topics 补 `k-anonymity`、`l-diversity`、`privacy`。改文档前已在 `65c0beb` 快照复跑 `node scripts/validate.mjs`：三目标各 110/110、全仓格式通过；文档提交推到 `main` 后再由 CI/Pages 复核。
+
 **提交与部署：** 提交 `b2605a1` 已推送，[CI run #76](https://github.com/1715404020/moonbit-hackathon/actions/runs/52139135505) 三目标 success；通过 GitHub API 开启 Pages 并把 Source 设为 GitHub Actions 后（`build_type=workflow`），手动触发 [Pages run #2](https://github.com/1715404020/moonbit-hackathon/actions/runs/52139624149)，`Build wasm demo` 与 `Deploy to GitHub Pages` 两个 job 全部 success。**线上地址 <https://1715404020.github.io/moonbit-hackathon/> 已用真实浏览器验证**：`#gate` 显示 53,983 字节 / 0 宿主导入 / 10 导出，三个标签页的 `released`、`intersection_below_k` 等结果与本地/CLI 一致。推送时 Pages 尚未开启导致 Pages run #1 的 deploy 失败，属一次性顺序问题（开启 Pages 前 push 触发），开启后重跑已成功。本地完整验收 `node scripts/validate.mjs` 依旧三目标 110/110 通过、全仓格式通过。
 
 ## 这轮真正修复的问题
@@ -46,9 +48,9 @@ rc3 升级已推送 `0ece157`，远端 [CI run #72](https://github.com/171540402
 
 | 官网标准 | 当前证据 | 待完成事项 |
 | --- | --- | --- |
-| MoonBit 为主要实现语言 | 核心 API、测试和示例为 MoonBit；run #65 在 wasm、wasm-gc、JS 上成功 | 无已知工程缺项 |
-| 公开、连续、可追踪的开发记录 | GitHub `main` 已包含 `eb46d13`；run #65 三目标成功，后续验收文档提交 `3b6dbc3` 的 run #66 也成功 | 等待组委会最终验收通知与结论 |
-| README、可运行示例和必要测试 | README 提供示例命令；`privacy_release`、`entropy_diversity` 和 `masking` 有 CI 演示；当前本地完整验收为 110/110（2026-12-25 维护后快照；run #65 快照为 105/105），run #65 三个目标测试步骤通过 | 等待组委会最终验收 |
+| MoonBit 为主要实现语言 | 核心 API、测试和示例为 MoonBit；run #77（`65c0beb`）在 wasm、wasm-gc、JS 上成功 | 无已知工程缺项 |
+| 公开、连续、可追踪的开发记录 | GitHub `main` 已包含 `eb46d13` 与浏览器 Demo 提交 `b2605a1`、`65c0beb`；run #65/#76/#77 三目标成功，run #77 的 Pages run #3 部署成功 | 等待组委会最终验收通知与结论 |
+| README、可运行示例和必要测试 | README 提供示例命令；`privacy_release`、`entropy_diversity` 和 `masking` 有 CI 演示；三目标本地验收各 110/110（2026-12-25 维护后套件，12-28 在 `65c0beb` 复跑）；浏览器 wasm Demo 冒烟 16/16 | 等待组委会最终验收 |
 | 本期实质新增工作 | 联合 QI 分组/抑制、双发布交集分析、distinct 与 entropy l 多样性均有实现、测试和演示 | 维护性 CSV 修复不作为本期主要新增工作的依据 |
 | 开源合规和来源说明 | 根目录 MIT LICENSE；来源档案列出 k 匿名与 l 多样性的参考文献、对照范围和限制 | 无已知缺项 |
 | AI 使用可解释 | 来源档案说明 AI 参与范围和复核责任 | 参赛者本人仍须能解释技术选择并承担最终质量责任 |
@@ -74,9 +76,9 @@ node scripts/validate.mjs --target wasm --demo-only
 | --- | --- |
 | 全仓源码格式 | 通过官方 `moon fmt --check` |
 | 工具链漂移 | CI 固定二进制/核心库/安装 Action 版本，本地入口校验版本 |
-| wasm 检查、测试、构建 | run #65 job success；当前本地完整脚本 110/110（2026-12-25 维护后） |
-| wasm-gc 检查、测试、构建 | run #65 job success；当前本地完整脚本 110/110（2026-12-25 维护后） |
-| JS 检查、测试、构建 | run #65 job success；当前本地完整脚本 110/110（2026-12-25 维护后） |
+| wasm 检查、测试、构建 | run #77 job success；2026-12-28 本地完整脚本 110/110 |
+| wasm-gc 检查、测试、构建 | run #77 job success；2026-12-28 本地完整脚本 110/110 |
+| JS 检查、测试、构建 | run #77 job success；2026-12-28 本地完整脚本 110/110 |
 | Linux x86-64 native（Colab CPU，GCC 13.3.0） | 同一锁定版 MoonBit；无警告检查、构建、70/70 测试、两个示例均通过（l 多样性新增后未重跑 native）；核对了隐私演示的三个关键状态 |
 | 三后端旧示例 | 退出成功；原示例逻辑另有基线测试 |
 | 三后端新示例 | 与预期输出一致，非仅验证退出成功（`privacy_release` 与 `entropy_diversity` 均逐行比对） |
