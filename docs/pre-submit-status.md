@@ -105,3 +105,15 @@ node scripts/validate.mjs --target wasm --demo-only
 - k 匿名和交集分析是已有方法；不主张发明算法、全生态唯一、法律合规认证或保证过审。
 
 本文说明工程已经做到的部分与尚未完成的外部步骤，不是“已经提交成功”的凭据。
+
+## 2026-12-31 23:59 快照
+
+- 记录时间：2026-12-31 20:00（Asia/Shanghai，快照前体检 #2，早于 22:30 记录窗口；验收冻结仍为 2026-12-31 23:59）。
+- HEAD：`63e5625b934ad0a5a648d14c0e452bd7f3290382`（短 sha `63e5625`，提交时间 2026-12-28 13:01:49 +0800，`origin/main` 一致，`git status --short` 为空）。
+- CI：run #79（run id `52228422034`）success，head `63e5625`；wasm / wasm-gc / js 三个矩阵 job 全部 success。
+- Pages：run #5（run id `52228421966`）success，head `63e5625`；Build wasm demo 与 Deploy to GitHub Pages 均 success。
+- 本地全量验证：`node scripts/validate.mjs` 退出码 0；固定工具链校验通过，全仓格式通过，wasm / wasm-gc / js 各 110/110 passed、0 failed；三后端各示例输出核对通过。
+- web-smoke：`node scripts/web-smoke.mjs web/webdemo.wasm` 16/16 PASS；wasm 53983 字节、0 imports。
+- 线上：https://1715404020.github.io/moonbit-hackathon/ HTTP 200；`/webdemo.wasm` HTTP 200，53983 字节（`application/wasm`）。
+- 包：`moon view 1715404020/moonbit-hackathon` 为 `0.2.0` PUBLIC，Latest `0.2.0`，版本列表仅 `0.2.0`，Published 2026-12-27T09:46:37Z。
+- 本次记录仅追加本段快照信息，未改代码。
